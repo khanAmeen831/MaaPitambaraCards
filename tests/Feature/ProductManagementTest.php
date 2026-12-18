@@ -1,0 +1,212 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\ProductForm;
+use App\Livewire\Admin\Products;
+use App\Models\Admin;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\ProductService;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ProductManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Category $category;
+
+    private Category $subcategory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+        $this->actingAs(Admin::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.test',
+            'password' => 'test-password',
+        ]), 'admin');
+        $this->category = Category::create(['name' => 'Cards', 'is_active' => true]);
+        $this->subcategory = Category::create(['name' => 'ID cards', 'parent_id' => $this->category->id, 'is_active' => true]);
+    }
+
+    private function image(string $name = 'product.png'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=',
+            true,
+        ));
+    }
+
+    private function fields(): array
+    {
+        return [
+            'category_id' => (string) $this->category->id,
+            'subcategory_id' => (string) $this->subcategory->id,
+            'sku' => 'ID-101',
+            'name' => 'PVC ID cards',
+            'description' => 'Custom printed ID cards.',
+            'specifications' => [
+                ['label' => 'Material', 'value' => 'PVC'],
+                ['label' => 'Finish', 'value' => 'Glossy'],
+            ],
+            'options' => ['Portrait', 'Landscape'],
+            'pricing_tiers' => [
+                ['slab' => '25 - 99 pcs', 'price' => '45', 'savings' => 'Standard'],
+                ['slab' => '1000+ pcs', 'price' => 'Custom Quote', 'savings' => 'Wholesale'],
+            ],
+        ];
+    }
+
+    public function test_admin_can_create_view_edit_and_soft_delete_product_with_multiple_images(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image(), $this->image('second.png')])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('admin.products'));
+        $this->get(route('admin.products'))->assertSee('Product created.');
+
+        $product = Product::with('images')->firstOrFail();
+        $this->assertEquals($this->category->id, $product->category_id);
+        $this->assertEquals($this->subcategory->id, $product->subcategory_id);
+        $this->assertSame($this->fields()['specifications'], $product->specifications);
+        $this->assertSame($this->fields()['options'], $product->options);
+        $this->assertSame($this->fields()['pricing_tiers'], $product->pricing_tiers);
+        $this->assertCount(2, $product->images);
+        $oldPath = $product->images[0]->path;
+        $keptPath = $product->images[1]->path;
+        Storage::disk('public')->assertExists([$oldPath, $keptPath]);
+        $this->get(route('admin.products.show', $product->id))
+            ->assertOk()->assertSee('PVC ID cards')->assertSee('Material')->assertSee('Portrait')
+            ->assertSee('Custom Quote')->assertSee('Wholesale');
+
+        Livewire::test(ProductForm::class, ['productId' => $product->id])
+            ->assertSet('sku', 'ID-101')
+            ->call('removeImage', $product->images[0]->id)
+            ->set('name', 'Updated cards')
+            ->set('images', [$this->image('replacement.png')])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('admin.products'));
+        $this->get(route('admin.products'))->assertSee('Product updated.');
+        $product->refresh()->load('images');
+        $this->assertSame('Updated cards', $product->name);
+        $this->assertCount(2, $product->images);
+        Storage::disk('public')->assertMissing($oldPath);
+        Storage::disk('public')->assertExists([$keptPath, $product->images[1]->path]);
+
+        Livewire::test(Products::class)->call('deleteProduct', $product->id)->assertSee('Product deleted.');
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        Storage::disk('public')->assertExists($keptPath);
+        $this->get(route('admin.products.show', $product->id))->assertNotFound();
+    }
+
+    public function test_listing_create_and_edit_have_separate_pages(): void
+    {
+        Livewire::test(ProductForm::class)->set($this->fields())
+            ->set('images', [$this->image()])->call('save')->assertHasNoErrors();
+        $product = Product::firstOrFail();
+
+        $this->get(route('admin.products'))
+            ->assertOk()->assertSee('PVC ID cards')
+            ->assertSee(route('admin.products.create'))
+            ->assertSee(route('admin.products.edit', $product->id))
+            ->assertDontSee('product-name');
+        $this->get(route('admin.products.create'))
+            ->assertOk()->assertSee('product-name')->assertDontSee('All products');
+        $this->get(route('admin.products.edit', $product->id))
+            ->assertOk()->assertSee('PVC ID cards')->assertSee('product-name')->assertDontSee('All products');
+        $this->get(route('admin.products.edit', 99999))->assertNotFound();
+    }
+
+    public function test_required_fields_and_image_validation(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set('specifications', [])->set('options', [])->set('pricing_tiers', [])
+            ->call('save')
+            ->assertHasErrors(['category_id', 'subcategory_id', 'sku', 'name', 'description', 'specifications', 'options', 'pricing_tiers']);
+
+        Livewire::test(ProductForm::class)->set($this->fields())->call('save')->assertHasErrors(['images']);
+        Livewire::test(ProductForm::class)->set($this->fields())
+            ->set('images', [UploadedFile::fake()->createWithContent('bad.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>')])
+            ->call('save')->assertHasErrors(['images.0']);
+        $this->assertDatabaseCount('products', 0);
+    }
+
+    public function test_only_active_matching_categories_can_be_selected(): void
+    {
+        $other = Category::create(['name' => 'Other', 'is_active' => true]);
+        $otherChild = Category::create(['name' => 'Other child', 'parent_id' => $other->id, 'is_active' => true]);
+        $inactive = Category::create(['name' => 'Inactive child', 'parent_id' => $this->category->id, 'is_active' => false]);
+        $deleted = Category::create(['name' => 'Deleted child', 'parent_id' => $this->category->id, 'is_active' => true]);
+        $deleted->delete();
+
+        Livewire::test(ProductForm::class)
+            ->set('category_id', (string) $this->category->id)
+            ->assertSee('ID cards')->assertDontSee('Other child')->assertDontSee('Inactive child')->assertDontSee('Deleted child')
+            ->set('subcategory_id', (string) $this->subcategory->id)
+            ->set('category_id', (string) $other->id)
+            ->assertSet('subcategory_id', '')->assertSee('Other child')->assertDontSee('ID cards');
+
+        foreach ([$otherChild->id, $inactive->id, $deleted->id, 99999] as $invalidId) {
+            Livewire::test(ProductForm::class)->set($this->fields())
+                ->set('subcategory_id', (string) $invalidId)
+                ->set('images', [$this->image()])->call('save')->assertHasErrors(['subcategory_id']);
+        }
+        $this->category->update(['is_active' => false]);
+        Livewire::test(ProductForm::class)->set($this->fields())
+            ->set('images', [$this->image()])->call('save')->assertHasErrors(['category_id']);
+        $this->assertSame([], Storage::disk('public')->allFiles('products'));
+    }
+
+    public function test_sku_is_unique_even_for_deleted_products(): void
+    {
+        Livewire::test(ProductForm::class)->set($this->fields())->set('images', [$this->image()])->call('save')->assertHasNoErrors();
+        Product::firstOrFail()->delete();
+        Livewire::test(ProductForm::class)->set($this->fields())->set('images', [$this->image()])
+            ->call('save')->assertHasErrors(['sku']);
+        $this->assertCount(1, Storage::disk('public')->allFiles('products'));
+    }
+
+    public function test_at_least_one_existing_image_must_remain_and_other_products_images_cannot_be_removed(): void
+    {
+        Livewire::test(ProductForm::class)->set($this->fields())->set('images', [$this->image()])->call('save')->assertHasNoErrors();
+        $first = Product::with('images')->firstOrFail();
+        $secondFields = array_merge($this->fields(), ['sku' => 'ID-102', 'name' => 'Other product']);
+        Livewire::test(ProductForm::class)->set($secondFields)->set('images', [$this->image()])->call('save')->assertHasNoErrors();
+        $second = Product::with('images')->where('sku', 'ID-102')->firstOrFail();
+
+        Livewire::test(ProductForm::class, ['productId' => $first->id])
+            ->call('removeImage', $first->images[0]->id)->call('save')->assertHasErrors(['images']);
+        Storage::disk('public')->assertExists($first->images[0]->path);
+
+        Livewire::test(ProductForm::class, ['productId' => $first->id])
+            ->set('removed_image_ids', [$second->images[0]->id])
+            ->set('images', [$this->image('new.png')])
+            ->call('save')->assertHasErrors(['images']);
+        Storage::disk('public')->assertExists([$first->images[0]->path, $second->images[0]->path]);
+        $this->assertCount(2, Storage::disk('public')->allFiles('products'));
+    }
+
+    public function test_products_are_admin_only(): void
+    {
+        Auth::guard('admin')->logout();
+        $this->actingAs(User::factory()->create(), 'web');
+        $this->get(route('admin.products'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.products.create'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.products.edit', 1))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.products.show', 1))->assertRedirect(route('admin.login'));
+        $this->expectException(AuthenticationException::class);
+        app(ProductService::class)->delete(1);
+    }
+}
