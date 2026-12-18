@@ -57,6 +57,33 @@ are deleted after a successful edit. If a category or subcategory becomes
 unavailable, select an active replacement when editing the product. Add and
 edit products on their dedicated pages, accessible from the product list.
 
+## Customer frontend
+
+The customer Livewire site is available at `/`; its routes are in
+`routes/customer.php`. Run `php artisan migrate` and
+`php artisan storage:link` during deployment. The catalog and slides show only
+products and slides with active, non-deleted categories; products also require
+an active, non-deleted subcategory.
+
+The Services menu shows active main categories and their active subcategories;
+choosing a subcategory filters the catalog. The home slider advances every five
+seconds and includes manual controls. Autoplay and typing animation are off
+initially when the visitor prefers reduced motion.
+
+Contact messages, quote requests and career applications are saved in
+`customer_enquiries`. There are currently no admin screens or email
+notifications for these submissions. Attachments are stored on the private
+local disk under `storage/app/private/customer-enquiries`, not public storage.
+Quote attachments accept PDF, PNG and JPG; resumes accept PDF, DOC and DOCX.
+Both are limited to 5 MB. Quote items are kept in the visitor's session and
+saved as snapshots with the request. Unavailable items must be removed before
+submitting.
+
+The supplied service examples, prices, quantities, customer profiles, business
+figures and career roles are illustrative; replace them with verified content
+before publishing. As in the supplied prototype, the customer pages load
+Tailwind CSS from its CDN and require an internet connection for styling.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

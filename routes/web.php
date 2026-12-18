@@ -11,9 +11,7 @@ use App\Livewire\Admin\SliderDetails;
 use App\Livewire\Admin\Sliders;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+require __DIR__.'/customer.php';
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', Login::class)->name('login');

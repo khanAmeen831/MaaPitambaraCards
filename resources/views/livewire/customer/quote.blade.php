@@ -1,0 +1,23 @@
+<div>
+    <section class="bg-gradient-to-r from-brandDark to-brandOrange text-white py-14"><div class="max-w-7xl mx-auto px-4 sm:px-6"><span class="text-xs font-bold uppercase tracking-widest text-brandLime">Fast Estimate</span><h1 class="font-display font-extrabold text-3xl sm:text-4xl mt-2">Request a Custom Quote</h1><p class="text-white/85 mt-2">Select products and quantities to request a tailored quotation.</p></div></section>
+    <section class="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+        <form wire:submit="submit" class="bg-white rounded-3xl p-6 sm:p-10 border border-gray-100 shadow-lg space-y-6">
+            @if ($notice) <p role="status" class="rounded-xl bg-green-50 p-3 text-green-800">{{ $notice }}</p> @endif
+            @if (count($items))
+                <div class="p-4 rounded-2xl bg-brandSurface border border-brandGreen/30"><h2 class="text-xs font-bold uppercase text-brandGreen mb-2">Items in your quote list</h2><ul class="space-y-2">@foreach ($items as $item)<li class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{{ $item['name'] }} — {{ $item['option'] }} @if (! $item['available']) <strong class="text-red-700">(unavailable)</strong> @endif</span><button type="button" wire:click="removeItem({{ $item['id'] }})" class="underline text-red-700">Remove</button></li>@endforeach</ul></div>
+            @endif
+            @error('cart') <p class="text-red-700 text-sm">{{ $message }}</p> @enderror
+            <div class="grid sm:grid-cols-2 gap-4">
+                @include('livewire.customer.partials.form-field', ['field' => 'name', 'label' => 'Full name / contact person *', 'required' => true])
+                @include('livewire.customer.partials.form-field', ['field' => 'company', 'label' => 'Company / school name'])
+                @include('livewire.customer.partials.form-field', ['field' => 'phone', 'label' => 'Phone / WhatsApp *', 'type' => 'tel', 'required' => true])
+                @include('livewire.customer.partials.form-field', ['field' => 'email', 'label' => 'Email address *', 'type' => 'email', 'required' => true])
+                <div><label for="category_id" class="block text-xs font-semibold text-gray-600 mb-1">Product / service category *</label><select id="category_id" wire:model="category_id" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm"><option value="">Select category</option>@foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select>@error('category_id') <p class="text-red-700 text-sm mt-1">{{ $message }}</p> @enderror</div>
+                @include('livewire.customer.partials.form-field', ['field' => 'quantity', 'label' => 'Estimated quantity *', 'type' => 'number', 'required' => true])
+            </div>
+            @include('livewire.customer.partials.form-field', ['field' => 'message', 'label' => 'Selected items / printing specifications', 'type' => 'textarea'])
+            <div><label for="attachment" class="block text-xs font-semibold text-gray-600 mb-1">Artwork / logo (PDF, PNG, JPG; max 5 MB)</label><input id="attachment" type="file" wire:model="attachment" accept=".pdf,.png,.jpg,.jpeg">@error('attachment') <p class="text-red-700 text-sm">{{ $message }}</p> @enderror</div>
+            <button type="submit" wire:loading.attr="disabled" class="w-full py-4 rounded-full bg-brandOrange text-white font-bold shadow-lg">Submit Quote Request</button>
+        </form>
+    </section>
+</div>
