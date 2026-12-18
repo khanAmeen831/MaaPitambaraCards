@@ -3,9 +3,9 @@
     <div class="grid lg:grid-cols-2 gap-10 mt-6">
         <div x-data="{ image: 0 }">
             @foreach ($product->images as $image)
-                <img x-show="image === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($image->path) }}" alt="{{ $product->name }}" class="w-full h-96 object-contain bg-white rounded-3xl">
+                <img x-show="image === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif src="{{ '/storage/'.$image->path }}" alt="{{ $product->name }}" class="w-full h-96 object-contain bg-white rounded-3xl">
             @endforeach
-            <div class="flex gap-3 mt-4 overflow-x-auto">@foreach ($product->images as $image)<button type="button" @click="image = {{ $loop->index }}" aria-label="Show image {{ $loop->iteration }}" class="border rounded-xl overflow-hidden"><img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($image->path) }}" alt="" class="w-20 h-20 object-cover"></button>@endforeach</div>
+            <div class="flex gap-3 mt-4 overflow-x-auto">@foreach ($product->images as $image)<button type="button" @click="image = {{ $loop->index }}" aria-label="Show image {{ $loop->iteration }}" class="border rounded-xl overflow-hidden"><img src="{{ '/storage/'.$image->path }}" alt="" class="w-20 h-20 object-cover"></button>@endforeach</div>
         </div>
         <div>
             <p class="text-xs font-bold uppercase text-brandGreen">{{ $product->subcategory->name }} · {{ $product->sku }}</p>

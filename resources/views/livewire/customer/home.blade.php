@@ -2,7 +2,7 @@
     <section class="hero-slider" aria-label="Featured services" aria-roledescription="carousel" x-data="customerHero({{ max(1, $sliders->count()) }})">
         @forelse ($sliders as $slider)
             <article class="hero-slide" aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ $loop->count }}" :class="{ 'is-active': slide === {{ $loop->index }} }" :aria-hidden="(slide !== {{ $loop->index }}).toString()" :inert="slide !== {{ $loop->index }}">
-                <img class="hero-slide__image" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($slider->image_path) }}" alt="">
+                <img class="hero-slide__image" src="{{ '/storage/'.$slider->image_path }}" alt="">
                 <div class="hero-slide__content">
                     <span class="inline-flex px-4 py-1.5 rounded-full bg-white/15 border border-white/20 text-xs font-bold uppercase tracking-widest">{{ $slider->label }}</span>
                     <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl mt-5 max-w-2xl"><span class="sr-only">{{ $slider->heading }}</span><span class="hero-animated" aria-hidden="true">{{ $slider->heading }}</span></h1>

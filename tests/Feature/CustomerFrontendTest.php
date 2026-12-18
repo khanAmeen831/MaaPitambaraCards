@@ -40,9 +40,11 @@ class CustomerFrontendTest extends TestCase
     {
         $product = $this->product();
         Slider::create(['category_id' => $product->category_id, 'label' => 'New', 'heading' => 'Our cards', 'sub_heading' => 'Printed for you', 'button_text' => 'Explore', 'image_path' => 'sliders/card.jpg']);
-        $this->get(route('customer.home'))->assertOk()->assertSee('Our cards')->assertSee('Custom card');
+        $this->get(route('customer.home'))->assertOk()->assertSee('Our cards')->assertSee('Custom card')
+            ->assertSee('src="/storage/sliders/card.jpg"', false)->assertSee('src="/storage/products/card.jpg"', false);
         $this->get(route('customer.categories.show', $product->category_id))->assertOk()->assertSee('Custom card');
-        $this->get(route('customer.products.show', $product->id))->assertOk()->assertSee('Material')->assertSee('Portrait')->assertSee('Bulk');
+        $this->get(route('customer.products.show', $product->id))->assertOk()->assertSee('Material')->assertSee('Portrait')->assertSee('Bulk')
+            ->assertSee('src="/storage/products/card.jpg"', false);
         foreach (['about', 'customers', 'services.id', 'services.stationery', 'services.promo', 'contact', 'career', 'quote', 'catalog'] as $name) {
             $this->get(route('customer.'.$name))->assertOk();
         }
