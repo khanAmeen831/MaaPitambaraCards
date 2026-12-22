@@ -3,6 +3,8 @@
 namespace App\Services\Customer;
 
 use App\Repositories\Customer\CatalogRepository;
+use App\Repositories\TestimonialRepository;
+use App\Repositories\WhyChooseUsRepository;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -11,12 +13,17 @@ class CatalogService
     public function home(): array
     {
         $catalog = app(CatalogRepository::class);
+        $categories = $catalog->categories();
 
         return [
             'sliders' => $catalog->sliders(),
-            'categories' => $catalog->categories(),
+            'categories' => $categories,
             'subcategories' => $catalog->subcategories()->groupBy('parent_id'),
-            'products' => $catalog->products(null, 4),
+            'products' => $catalog->featuredProducts($categories),
+            'whyChooseUsSection' => app(WhyChooseUsRepository::class)->section(),
+            'whyChooseUsCards' => app(WhyChooseUsRepository::class)->cards(),
+            'testimonialSection' => app(TestimonialRepository::class)->section(),
+            'testimonials' => app(TestimonialRepository::class)->testimonials(),
         ];
     }
 

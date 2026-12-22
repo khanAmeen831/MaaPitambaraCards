@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Slider;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class CatalogRepository
@@ -48,6 +49,16 @@ class CatalogRepository
             ->orderByDesc('id')->paginate($perPage);
     }
 
+    public function featuredProducts(Collection $categories): \Illuminate\Support\Collection
+    {
+        $categories->load(['products' => function (HasMany $query): void {
+            $this->constrainVisibleProducts($query);
+            $query->with(['category', 'subcategory', 'images'])->inRandomOrder()->limit(2);
+        }]);
+
+        return $categories->flatMap(fn (Category $category) => $category->products);
+    }
+
     public function product(int $id): Product
     {
         return $this->visibleProducts()->findOrFail($id);
@@ -60,9 +71,16 @@ class CatalogRepository
 
     private function visibleProducts(): Builder
     {
-        return Product::query()->with(['category', 'subcategory', 'images'])
-            ->whereHas('category', fn (Builder $query) => $query
-                ->whereNull('categories.deleted_at')->whereNull('parent_id')->where('is_active', true))
+        $query = Product::query()->with(['category', 'subcategory', 'images']);
+        $this->constrainVisibleProducts($query);
+
+        return $query;
+    }
+
+    private function constrainVisibleProducts(Builder|HasMany $query): void
+    {
+        $query->whereHas('category', fn (Builder $query) => $query
+            ->whereNull('categories.deleted_at')->whereNull('parent_id')->where('is_active', true))
             ->whereHas('subcategory', fn (Builder $query) => $query
                 ->whereNull('categories.deleted_at')->where('is_active', true)
                 ->whereColumn('categories.parent_id', 'products.category_id'));

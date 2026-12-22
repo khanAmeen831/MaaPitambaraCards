@@ -18,10 +18,23 @@
             <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg></span>
             Sliders
         </a>
+        <a class="nav-link {{ request()->routeIs('admin.why-choose-us') ? 'active' : '' }}" href="{{ route('admin.why-choose-us') }}" wire:navigate @if (request()->routeIs('admin.why-choose-us')) aria-current="page" @endif>
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7L21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></span>
+            Why choose us
+        </a>
+        <a class="nav-link {{ request()->routeIs('admin.testimonials') ? 'active' : '' }}" href="{{ route('admin.testimonials') }}" wire:navigate @if (request()->routeIs('admin.testimonials')) aria-current="page" @endif>
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h6"/></svg></span>
+            Testimonials
+        </a>
         <a class="nav-link {{ request()->routeIs('admin.products*') ? 'active' : '' }}" href="{{ route('admin.products') }}" wire:navigate @if (request()->routeIs('admin.products*')) aria-current="page" @endif>
             <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7 12 3l8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg></span>
             Products
         </a>
+        <details @if (request()->routeIs('admin.settings.*')) open @endif>
+            <summary class="nav-link" style="cursor: pointer">Settings</summary>
+            <a class="nav-link {{ request()->routeIs('admin.settings.about') ? 'active' : '' }}" style="padding-left: 32px" href="{{ route('admin.settings.about') }}" wire:navigate @if (request()->routeIs('admin.settings.about')) aria-current="page" @endif>About</a>
+            <a class="nav-link {{ request()->routeIs('admin.settings.contact') ? 'active' : '' }}" style="padding-left: 32px" href="{{ route('admin.settings.contact') }}" wire:navigate @if (request()->routeIs('admin.settings.contact')) aria-current="page" @endif>Contact</a>
+        </details>
         <a class="nav-link {{ request()->routeIs('admin.profile') ? 'active' : '' }}" href="{{ route('admin.profile') }}" wire:navigate @if (request()->routeIs('admin.profile')) aria-current="page" @endif>
             <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>
             My profile

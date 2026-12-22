@@ -12,6 +12,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="{{ asset('customer/tailwind-config.js') }}"></script>
     <script src="{{ asset('customer/hero.js') }}"></script>
+    <script src="{{ asset('customer/testimonials.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('customer/styles.css') }}">
     <style>[x-cloak] { display: none !important; }</style>
 </head>
@@ -45,12 +46,12 @@
                 </ul>
             </div>
             <div>
-                <h2 class="font-bold text-brandLime mb-5">Reach Us</h2>
+                <h2 class="font-bold text-brandLime mb-5">{{ $footerContact['reach_heading'] }}</h2>
                 <ul class="space-y-3 text-sm text-white/75">
-                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span>Indore, Madhya Pradesh, India</span></li>
-                    <li class="flex items-start gap-2"><span aria-hidden="true">📞</span><a href="tel:+919826012345" class="hover:text-brandLime transition">+91 98260 12345</a></li>
-                    <li class="flex items-start gap-2"><span aria-hidden="true">✉️</span><a href="mailto:orders@maapitambaracards.com" class="break-all hover:text-brandLime transition">orders@maapitambaracards.com</a></li>
-                    <li class="flex items-start gap-2"><span aria-hidden="true">🕒</span><span>Mon–Sat: 9:30 AM – 7:30 PM</span></li>
+                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span>{{ $footerContact['address'] }}</span></li>
+                    <li class="flex items-start gap-2"><span aria-hidden="true">📞</span><a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="hover:text-brandLime transition">{{ $footerContact['phone'] }}</a></li>
+                    <li class="flex items-start gap-2"><span aria-hidden="true">✉️</span><a href="mailto:{{ str_replace('%40', '@', rawurlencode($footerContact['email'])) }}" class="break-all hover:text-brandLime transition">{{ $footerContact['email'] }}</a></li>
+                    <li class="flex items-start gap-2"><span aria-hidden="true">🕒</span><span>{{ $footerContact['hours'] }}</span></li>
                 </ul>
             </div>
         </div>

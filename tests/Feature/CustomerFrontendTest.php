@@ -9,6 +9,7 @@ use App\Livewire\Customer\Quote;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Slider;
+use App\Services\Customer\CatalogService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -76,6 +77,58 @@ class CustomerFrontendTest extends TestCase
         $this->get(route('customer.subcategories.show', [$product->category_id, $other->id]))->assertNotFound();
         $product->subcategory->delete();
         $this->get(route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]))->assertNotFound();
+    }
+
+    public function test_home_shows_up_to_two_visible_products_per_category(): void
+    {
+        $product = $this->product();
+        for ($i = 2; $i <= 5; $i++) {
+            $product->replicate()->fill(['sku' => "CARD-$i", 'name' => "Card $i"])->save();
+        }
+
+        $otherCategory = Category::create(['name' => 'Gifts', 'is_active' => true]);
+        $otherSubcategory = Category::create(['name' => 'Mugs', 'parent_id' => $otherCategory->id, 'is_active' => true]);
+        $singleProduct = $product->replicate();
+        $singleProduct->fill([
+            'category_id' => $otherCategory->id, 'subcategory_id' => $otherSubcategory->id,
+            'sku' => 'GIFT-1', 'name' => 'Only gift',
+        ])->save();
+
+        $stationery = Category::create(['name' => 'Stationery', 'is_active' => true]);
+        $stationerySubcategory = Category::create(['name' => 'Notebooks', 'parent_id' => $stationery->id, 'is_active' => true]);
+        for ($i = 1; $i <= 2; $i++) {
+            $product->replicate()->fill([
+                'category_id' => $stationery->id, 'subcategory_id' => $stationerySubcategory->id,
+                'sku' => "BOOK-$i", 'name' => "Notebook $i",
+            ])->save();
+        }
+        Category::create(['name' => 'Empty', 'is_active' => true]);
+
+        $hiddenSubcategory = Category::create(['name' => 'Hidden', 'parent_id' => $otherCategory->id, 'is_active' => false]);
+        $product->replicate()->fill([
+            'category_id' => $otherCategory->id, 'subcategory_id' => $hiddenSubcategory->id,
+            'sku' => 'HIDDEN-1', 'name' => 'Hidden product',
+        ])->save();
+        $inactiveCategory = Category::create(['name' => 'Inactive', 'is_active' => false]);
+        $inactiveSubcategory = Category::create(['name' => 'Inactive child', 'parent_id' => $inactiveCategory->id, 'is_active' => true]);
+        $product->replicate()->fill([
+            'category_id' => $inactiveCategory->id, 'subcategory_id' => $inactiveSubcategory->id,
+            'sku' => 'HIDDEN-2', 'name' => 'Inactive product',
+        ])->save();
+
+        $products = app(CatalogService::class)->home()['products'];
+
+        $this->assertCount(5, $products);
+        $this->assertCount(2, $products->where('category_id', $product->category_id));
+        $this->assertSame([$singleProduct->id], $products->where('category_id', $otherCategory->id)->pluck('id')->values()->all());
+        $this->assertCount(2, $products->where('category_id', $stationery->id));
+        $response = $this->get(route('customer.home'))->assertOk()->assertSee('Only gift')
+            ->assertSee('Notebook 1')->assertSee('Notebook 2')
+            ->assertDontSee('Hidden product')->assertDontSee('Inactive product');
+        $cardLinks = Product::where('category_id', $product->category_id)->get()->filter(
+            fn (Product $card) => str_contains($response->getContent(), 'href="'.route('customer.products.show', $card->id).'"')
+        );
+        $this->assertCount(2, $cardLinks);
     }
 
     public function test_quote_cart_validates_options_and_saves_product_snapshots(): void

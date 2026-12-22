@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Customer;
 
+use App\Repositories\AboutPageRepository;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -20,6 +21,8 @@ class Page extends Component
 
     public function render()
     {
-        return view('livewire.customer.page');
+        return view('livewire.customer.page', [
+            'about' => $this->page === 'about' ? app(AboutPageRepository::class)->get() : null,
+        ]);
     }
 }

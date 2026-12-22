@@ -8,7 +8,6 @@
                     <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl mt-5 max-w-2xl"><span class="sr-only">{{ $slider->heading }}</span><span class="hero-animated" aria-hidden="true">{{ $slider->heading }}</span></h1>
                     <p class="text-white/85 text-sm sm:text-lg max-w-xl mt-4"><span class="sr-only">{{ $slider->sub_heading }}</span><span class="hero-animated" aria-hidden="true">{{ $slider->sub_heading }}</span></p>
                     <a href="{{ route('customer.categories.show', $slider->category_id) }}" wire:navigate class="inline-block mt-7 px-6 py-3 rounded-full bg-brandOrange text-white font-bold">{{ $slider->button_text }}</a>
-                    <a href="{{ route('customer.quote') }}" wire:navigate class="inline-block mt-7 ml-2 px-6 py-3 rounded-full bg-white/15 border border-white/30 text-white font-semibold">Get Bulk Quote</a>
                 </div>
             </article>
         @empty
@@ -41,10 +40,6 @@
             @empty
                 <p class="text-sm text-gray-500 col-span-full">Categories will appear here when available.</p>
             @endforelse
-            <a href="{{ route('customer.quote') }}" wire:navigate class="bg-white rounded-2xl p-4 sm:p-5 shadow-md hover:shadow-xl border-b-4 border-brandDark flex items-center gap-3 transition">
-                <span class="h-12 w-12 rounded-2xl bg-brandSurface flex items-center justify-center text-2xl shrink-0" aria-hidden="true">⚡</span>
-                <span><strong class="block font-display text-sm sm:text-base leading-tight">Get Instant Quote</strong><span class="text-xs text-gray-500">Bulk &amp; Custom Orders</span></span>
-            </a>
         </div>
     </section>
     <section class="max-w-7xl mx-auto px-4 sm:px-6 mt-24 pb-16" aria-labelledby="featured-products-heading">
@@ -58,18 +53,60 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">@forelse ($products as $product) @include('livewire.customer.partials.product-card', ['featured' => true]) @empty<p class="text-gray-500 col-span-full">Products will appear here when available.</p>@endforelse</div>
     </section>
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16" aria-labelledby="testimonials-heading">
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16" aria-labelledby="why-choose-us-heading">
         <div class="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-sm">
-            <p class="text-xs font-bold uppercase tracking-widest text-brandGreen">Client Stories</p>
-            <h2 id="testimonials-heading" class="font-display font-extrabold text-3xl mt-2">What Our Clients Say</h2>
-            <p class="text-sm text-gray-600 mt-3">Sample testimonials shown below. Replace them with feedback from your clients.</p>
-            <div class="grid md:grid-cols-3 gap-4 mt-6">
-                @foreach (['The ID cards looked professional and the entire process was easy from start to finish.', 'Our printed stationery brought a consistent, polished look to our business.', 'The custom gifts were a thoughtful addition to our event and our team loved them.'] as $testimonial)
-                    <figure class="rounded-2xl bg-brandSurface p-6"><blockquote class="font-display font-semibold">{{ $testimonial }}</blockquote><figcaption class="text-sm text-gray-500 mt-4">Client name · Company / Organization</figcaption></figure>
+            <div class="text-center">
+                <p class="text-xs font-bold uppercase tracking-widest text-brandGreen">{{ $whyChooseUsSection->label }}</p>
+                <h2 id="why-choose-us-heading" class="font-display font-extrabold text-3xl mt-2">{{ $whyChooseUsSection->heading }}</h2>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-10">
+                @foreach ($whyChooseUsCards as $card)
+                    <div class="rounded-2xl bg-brandSurface p-6" wire:key="why-choose-us-{{ $card->id }}">
+                        <span class="text-3xl" aria-hidden="true">{{ $card->emoji }}</span>
+                        <h3 class="font-display font-bold text-lg mt-4">{{ $card->heading }}</h3>
+                        <p class="text-sm text-gray-600 mt-2">{{ $card->description }}</p>
+                    </div>
                 @endforeach
             </div>
         </div>
     </section>
+    @if ($testimonials->isNotEmpty())
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16" aria-labelledby="testimonials-heading" aria-roledescription="carousel" x-data="customerTestimonials({{ count($testimonials) }})">
+        <div class="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-sm grid lg:grid-cols-3 gap-8 lg:gap-12 items-center">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-brandGreen">{{ $testimonialSection->label }}</p>
+                <h2 id="testimonials-heading" class="font-display font-extrabold text-3xl mt-2">{{ $testimonialSection->heading }}</h2>
+                @if ($testimonialSection->description !== '')
+                    <p class="text-sm text-gray-600 mt-4">{{ $testimonialSection->description }}</p>
+                @endif
+            </div>
+            <div class="lg:col-span-2">
+                <div :aria-live="playing ? 'off' : 'polite'">
+                    @foreach ($testimonials as $testimonial)
+                        <figure wire:key="testimonial-{{ $testimonial->id }}" class="testimonial-slide rounded-3xl bg-brandSurface p-8" aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ $loop->count }}" :hidden="slide !== {{ $loop->index }}" @if (! $loop->first) hidden @endif>
+                            <span class="text-4xl font-bold text-brandOrange" aria-hidden="true">“</span>
+                            <blockquote class="font-display font-semibold text-xl sm:text-2xl mt-4">{{ $testimonial->quote }}</blockquote>
+                            <figcaption class="border-t border-gray-200 mt-6 pt-6">
+                                <span class="block font-bold">{{ $testimonial->client_name }}</span>
+                                @if ($testimonial->organization !== '')
+                                    <span class="block text-sm text-gray-500 mt-1">{{ $testimonial->organization }}</span>
+                                @endif
+                            </figcaption>
+                        </figure>
+                    @endforeach
+                </div>
+                @if ($testimonials->count() > 1)
+                <div x-cloak class="flex items-center gap-3 mt-5">
+                    <button type="button" class="h-10 w-10 rounded-full border border-gray-200 hover:border-brandGreen focus-visible:outline focus-visible:outline-2 focus-visible:outline-brandGreen" @click="showSlide(slide - 1)" aria-label="Previous testimonial">←</button>
+                    <button type="button" class="h-10 w-10 rounded-full border border-gray-200 hover:border-brandGreen focus-visible:outline focus-visible:outline-2 focus-visible:outline-brandGreen" @click="showSlide(slide + 1)" aria-label="Next testimonial">→</button>
+                    <span class="text-sm font-semibold text-gray-600" x-text="(slide + 1) + ' / {{ count($testimonials) }}'">1 / {{ count($testimonials) }}</span>
+                    <button type="button" class="ml-auto text-sm font-bold text-brandGreen focus-visible:outline focus-visible:outline-2 focus-visible:outline-brandGreen" @click="togglePlayback()" :aria-label="playing ? 'Pause testimonials' : 'Play testimonials'" x-text="playing ? 'Pause' : 'Play'">Play</button>
+                </div>
+                @endif
+            </div>
+        </div>
+    </section>
+    @endif
     <section class="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
         <div class="rounded-3xl bg-gradient-to-r from-[#1b2419] to-[#188337] px-6 py-10 sm:px-10 sm:py-12 shadow-xl text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
             <div class="max-w-2xl">

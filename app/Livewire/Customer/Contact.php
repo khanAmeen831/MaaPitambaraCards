@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Customer;
 
+use App\Repositories\ContactPageRepository;
 use App\Services\Customer\EnquiryService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -29,6 +30,8 @@ class Contact extends Component
 
     public function render()
     {
-        return view('livewire.customer.contact');
+        return view('livewire.customer.contact', [
+            'contactContent' => app(ContactPageRepository::class)->get(),
+        ]);
     }
 }
