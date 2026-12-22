@@ -123,11 +123,19 @@
       60% { transform: translateY(-3px); }
       80% { transform: translateY(-6px); }
     }
+    @keyframes quote-button-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
     @media (prefers-reduced-motion: no-preference) {
       .signature-products > a:focus-visible { animation: product-bounce 0.6s ease; }
+      .product-card-lift:focus-visible { transform: translateY(-10px); }
+      .quote-button:focus-visible { animation: quote-button-bounce 0.5s ease; }
     }
     @media (prefers-reduced-motion: no-preference) and (hover: hover) {
       .signature-products > a:hover { animation: product-bounce 0.6s ease; }
+      .product-card-lift:hover { transform: translateY(-10px); }
+      .quote-button:hover { animation: quote-button-bounce 0.5s ease; }
     }
 
     @media (hover: hover) {

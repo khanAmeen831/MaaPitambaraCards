@@ -56,12 +56,22 @@ class CatalogRepository
             $query->with(['category', 'subcategory', 'images'])->inRandomOrder()->limit(2);
         }]);
 
-        return $categories->flatMap(fn (Category $category) => $category->products);
+        return $categories->flatMap(fn (Category $category) => $category->products)->shuffle();
     }
 
     public function product(int $id): Product
     {
         return $this->visibleProducts()->findOrFail($id);
+    }
+
+    public function relatedProducts(Product $product): Collection
+    {
+        return $this->visibleProducts()
+            ->where('category_id', $product->category_id)
+            ->where('id', '!=', $product->id)
+            ->inRandomOrder()
+            ->limit(4)
+            ->get();
     }
 
     public function productsByIds(array $ids): Collection

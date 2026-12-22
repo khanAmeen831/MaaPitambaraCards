@@ -1,5 +1,5 @@
 @php($isFeatured = $featured ?? false)
-<a href="{{ route('customer.products.show', $product->id) }}" wire:navigate class="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col">
+<a href="{{ route('customer.products.show', $product->id) }}" wire:navigate class="group bg-white rounded-2xl border border-gray-300 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col {{ $isFeatured ? 'product-card-lift duration-300' : '' }}">
     @if ($product->images->isNotEmpty())
         <div class="relative h-52 overflow-hidden">
             <img src="{{ '/storage/'.$product->images->first()->path }}" alt="{{ $product->name }}" loading="lazy" class="w-full h-full object-cover {{ $isFeatured ? 'motion-safe:group-hover:scale-105 transition-transform duration-300' : '' }}">

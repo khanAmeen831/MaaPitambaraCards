@@ -43,15 +43,17 @@
         </div>
     </section>
     <section class="max-w-7xl mx-auto px-4 sm:px-6 mt-24 pb-16" aria-labelledby="featured-products-heading">
-        <div class="flex flex-col lg:flex-row lg:justify-between lg:items-end gap-4 mb-8">
-            <div>
-                <p class="text-xs font-bold text-brandOrange uppercase tracking-widest">Complete printing catalog</p>
-                <h2 id="featured-products-heading" class="font-display font-extrabold text-3xl mt-2">Our Signature Products</h2>
-                <p class="text-sm text-gray-500 mt-2">Images are for illustration; actual products may vary.</p>
+        <div class="rounded-3xl bg-white p-5 sm:p-8">
+            <div class="flex flex-col lg:flex-row lg:justify-between lg:items-end gap-4 mb-8">
+                <div>
+                    <p class="text-xs font-bold text-brandOrange uppercase tracking-widest">Complete printing catalog</p>
+                    <h2 id="featured-products-heading" class="font-display font-extrabold text-3xl mt-2">Our Signature Products</h2>
+                    <p class="text-sm text-gray-500 mt-2">Images are for illustration; actual products may vary.</p>
+                </div>
+                <a href="{{ route('customer.catalog') }}" wire:navigate class="text-sm font-bold text-brandGreen whitespace-nowrap">Inspect Product Details &amp; Pricing <span aria-hidden="true">→</span></a>
             </div>
-            <a href="{{ route('customer.catalog') }}" wire:navigate class="text-sm font-bold text-brandGreen whitespace-nowrap">Inspect Product Details &amp; Pricing <span aria-hidden="true">→</span></a>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">@forelse ($products as $product) @include('livewire.customer.partials.product-card', ['featured' => true]) @empty<p class="text-gray-500 col-span-full">Products will appear here when available.</p>@endforelse</div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">@forelse ($products as $product) @include('livewire.customer.partials.product-card', ['featured' => true]) @empty<p class="text-gray-500 col-span-full">Products will appear here when available.</p>@endforelse</div>
     </section>
     <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16" aria-labelledby="why-choose-us-heading">
         <div class="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-sm">

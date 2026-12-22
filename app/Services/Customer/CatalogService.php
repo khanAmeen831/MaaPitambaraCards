@@ -49,7 +49,10 @@ class CatalogService
 
     public function show(int $id): array
     {
-        return ['product' => app(CatalogRepository::class)->product($id)];
+        $catalog = app(CatalogRepository::class);
+        $product = $catalog->product($id);
+
+        return ['product' => $product, 'relatedProducts' => $catalog->relatedProducts($product)];
     }
 
     public function addToQuote(int $id, string $option): array

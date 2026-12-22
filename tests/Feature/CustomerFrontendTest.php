@@ -79,6 +79,79 @@ class CustomerFrontendTest extends TestCase
         $this->get(route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]))->assertNotFound();
     }
 
+    public function test_product_without_images_shows_a_placeholder_instead_of_an_image_viewer(): void
+    {
+        $product = $this->product();
+        $product->images()->delete();
+
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()
+            ->assertSee('Image unavailable')
+            ->assertDontSee('View full image');
+    }
+
+    public function test_product_details_show_only_other_visible_products_in_the_same_category(): void
+    {
+        $product = $this->product();
+        $otherSubcategory = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
+        $related = $product->replicate()->fill([
+            'sku' => 'RELATED', 'name' => 'Related accessory', 'subcategory_id' => $otherSubcategory->id,
+            'pricing_tiers' => [['slab' => '100+', 'price' => '0', 'savings' => 'Bulk']],
+        ]);
+        $related->save();
+        $related->images()->create(['path' => 'products/related.jpg']);
+
+        $otherCategory = Category::create(['name' => 'Gifts', 'is_active' => true]);
+        $otherCategoryChild = Category::create(['name' => 'Mugs', 'parent_id' => $otherCategory->id, 'is_active' => true]);
+        $product->replicate()->fill([
+            'category_id' => $otherCategory->id, 'subcategory_id' => $otherCategoryChild->id,
+            'sku' => 'UNRELATED', 'name' => 'Unrelated gift',
+        ])->save();
+        $hiddenSubcategory = Category::create(['name' => 'Hidden', 'parent_id' => $product->category_id, 'is_active' => false]);
+        $product->replicate()->fill([
+            'subcategory_id' => $hiddenSubcategory->id, 'sku' => 'HIDDEN', 'name' => 'Hidden accessory',
+        ])->save();
+        $deleted = $product->replicate()->fill(['sku' => 'DELETED', 'name' => 'Deleted accessory']);
+        $deleted->save();
+        $deleted->delete();
+
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()
+            ->assertSee('Explore Other Products')
+            ->assertSee('Related accessory')
+            ->assertSee(route('customer.products.show', $related->id))
+            ->assertSee('src="/storage/products/related.jpg"', false)
+            ->assertSee('Price for 100+')
+            ->assertDontSee(route('customer.products.show', $product->id))
+            ->assertDontSee('Unrelated gift')
+            ->assertDontSee('Hidden accessory')
+            ->assertDontSee('Deleted accessory');
+    }
+
+    public function test_related_products_are_limited_to_four_and_hidden_when_none_exist(): void
+    {
+        $product = $this->product();
+
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()
+            ->assertDontSee('Explore Other Products');
+
+        $relatedProducts = collect();
+        for ($i = 1; $i <= 5; $i++) {
+            $related = $product->replicate()->fill(['sku' => "RELATED-$i", 'name' => "Related product $i"]);
+            $related->save();
+            $relatedProducts->push($related);
+        }
+
+        $response = $this->get(route('customer.products.show', $product->id))
+            ->assertOk()
+            ->assertSee('Explore Other Products');
+        $visibleProducts = $relatedProducts->filter(
+            fn (Product $related): bool => str_contains($response->getContent(), 'href="'.route('customer.products.show', $related->id).'"')
+        );
+        $this->assertCount(4, $visibleProducts);
+    }
+
     public function test_home_shows_up_to_two_visible_products_per_category(): void
     {
         $product = $this->product();
