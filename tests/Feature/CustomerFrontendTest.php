@@ -6,6 +6,8 @@ use App\Livewire\Customer\Career;
 use App\Livewire\Customer\Contact;
 use App\Livewire\Customer\ProductDetails;
 use App\Livewire\Customer\Quote;
+use App\Mail\CustomerEnquirySubmitted;
+use App\Models\CareerOpening;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Slider;
@@ -13,6 +15,7 @@ use App\Services\Customer\CatalogService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -227,6 +230,9 @@ class CustomerFrontendTest extends TestCase
     public function test_quote_cart_validates_options_and_saves_product_snapshots(): void
     {
         $product = $this->product();
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
         Livewire::test(ProductDetails::class, ['productId' => $product->id])
             ->set('option', 'Invalid')->call('addToQuote')->assertHasErrors(['option'])
             ->set('option', 'Portrait')->call('addToQuote')->assertHasNoErrors();
@@ -241,11 +247,19 @@ class CustomerFrontendTest extends TestCase
         $this->assertSame('Custom card', $details['items'][0]['name']);
         $this->assertSame('Portrait', $details['items'][0]['option']);
         $this->assertSame([], session('customer_quote_cart', []));
+
+        Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
+            && $mail->forOwner && $mail->hasTo('owner@example.test'));
+        Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
+            && ! $mail->forOwner && $mail->hasTo('test@example.test'));
     }
 
     public function test_unavailable_quote_items_cannot_be_submitted_and_can_be_removed(): void
     {
         $product = $this->product();
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
         Livewire::test(ProductDetails::class, ['productId' => $product->id])
             ->set('option', 'Portrait')->call('addToQuote');
         $product->delete();
@@ -261,9 +275,13 @@ class CustomerFrontendTest extends TestCase
     {
         Storage::fake('local');
         Storage::fake('public');
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
         Livewire::test(Contact::class)->call('submit')->assertHasErrors(['name', 'phone', 'email', 'message'])
             ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'message' => 'Hello'])
             ->call('submit')->assertHasNoErrors();
+        CareerOpening::factory()->create(['title' => 'Senior Graphic Designer']);
         Livewire::test(Career::class)
             ->call('apply', 'Senior Graphic Designer')
             ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test'])
@@ -273,5 +291,76 @@ class CustomerFrontendTest extends TestCase
         $enquiry = DB::table('customer_enquiries')->where('type', 'career')->first();
         Storage::disk('local')->assertExists($enquiry->attachment_path);
         Storage::disk('public')->assertMissing($enquiry->attachment_path);
+
+        Mail::assertSent(CustomerEnquirySubmitted::class, 2);
+    }
+
+    public function test_enquiry_emails_render_contact_and_quote_details_safely(): void
+    {
+        $contactEmail = new CustomerEnquirySubmitted('contact', [
+            'name' => 'Test Customer',
+            'email' => 'test@example.test',
+            'phone' => '1234567890',
+            'message' => '<script>alert(1)</script>',
+        ], false);
+        $quoteEmail = new CustomerEnquirySubmitted('quote', [
+            'name' => 'Quote Customer',
+            'email' => 'quote@example.test',
+            'phone' => '1234567890',
+            'company' => 'Example Company',
+            'category_name' => 'Cards',
+            'quantity' => 100,
+            'message' => 'Double sided',
+            'items' => [['name' => 'Custom card', 'option' => 'Portrait']],
+        ], true);
+        $customerQuoteEmail = new CustomerEnquirySubmitted('quote', [
+            'name' => 'Quote Customer',
+            'email' => 'quote@example.test',
+            'phone' => '1234567890',
+            'company' => 'Example Company',
+            'category_name' => 'Cards',
+            'quantity' => 100,
+            'message' => 'Double sided',
+            'items' => [['name' => 'Custom card', 'option' => 'Portrait']],
+        ], false);
+        $ownerContactEmail = new CustomerEnquirySubmitted('contact', [
+            'name' => 'Test Customer',
+            'email' => 'test@example.test',
+            'phone' => '1234567890',
+            'message' => '<script>alert(1)</script>',
+        ], true);
+
+        $this->assertTrue(str_starts_with($contactEmail->envelope()->subject, 'We received your contact enquiry at '));
+        $contactHtml = $contactEmail->render();
+        $this->assertTrue(str_contains($contactHtml, 'src="data:image/'));
+        $appUrlPosition = strpos($contactHtml, 'href="'.config('app.url').'"');
+        $logoPosition = strpos($contactHtml, 'src="data:image/');
+        $this->assertTrue($appUrlPosition !== false && $logoPosition !== false && $appUrlPosition < $logoPosition);
+        $this->assertFalse(str_contains($contactHtml, 'Test Customer'));
+        $this->assertFalse(str_contains($contactHtml, 'test@example.test'));
+        $this->assertFalse(str_contains($contactHtml, '1234567890'));
+        $this->assertFalse(str_contains($contactHtml, 'alert(1)'));
+        $this->assertFalse(str_contains($contactHtml, 'MAA PITAMBARA CARDS'));
+        $this->assertFalse(str_contains($contactHtml, '<script>alert(1)</script>'));
+
+        $ownerContactHtml = $ownerContactEmail->render();
+        $this->assertTrue(str_contains($ownerContactHtml, 'Test Customer'));
+        $this->assertTrue(str_contains($ownerContactHtml, 'test@example.test'));
+        $this->assertTrue(str_contains($ownerContactHtml, '1234567890'));
+        $this->assertTrue(str_contains($ownerContactHtml, 'alert(1)'));
+        $this->assertFalse(str_contains($ownerContactHtml, '<script>alert(1)</script>'));
+
+        $this->assertTrue(str_starts_with($quoteEmail->envelope()->subject, 'New quote request at '));
+        $quoteEmail->assertSeeInHtml('Example Company');
+        $quoteEmail->assertSeeInHtml('Custom card');
+
+        $customerQuoteHtml = $customerQuoteEmail->render();
+        $this->assertFalse(str_contains($customerQuoteHtml, 'Quote Customer'));
+        $this->assertFalse(str_contains($customerQuoteHtml, 'quote@example.test'));
+        $this->assertFalse(str_contains($customerQuoteHtml, '1234567890'));
+        $this->assertFalse(str_contains($customerQuoteHtml, 'Example Company'));
+        $this->assertFalse(str_contains($customerQuoteHtml, 'Double sided'));
+        $this->assertTrue(str_contains($customerQuoteHtml, 'Cards'));
+        $this->assertTrue(str_contains($customerQuoteHtml, 'Custom card'));
     }
 }

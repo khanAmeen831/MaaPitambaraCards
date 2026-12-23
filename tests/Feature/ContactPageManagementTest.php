@@ -85,8 +85,27 @@ class ContactPageManagementTest extends TestCase
             ->call('save')->assertHasErrors(['content.hero_heading', 'content.phone', 'content.email', 'content.map_query']);
         Livewire::test(ContactSettings::class)->set('content.phone', 'javascript:123')
             ->call('save')->assertHasErrors(['content.phone']);
+        Livewire::test(ContactSettings::class)->set('content.map_query', 'https://example.test/map')
+            ->call('save')->assertHasErrors(['content.map_query']);
 
         $this->get(route('customer.contact'))->assertSee('Contact Us')->assertSee('tel:+919826012345');
+    }
+
+    public function test_admin_can_save_a_google_maps_embed_url_for_the_contact_page(): void
+    {
+        $mapUrl = 'https://www.google.com/maps/embed?pb=!4v1798021916517!6m8!1m7!1sJanT_cjPOEuiZNhtiFatXA!2m2!1d26.23296301662508!2d78.17487521190165!3f23.698613883155907!4f-8.434227529559337!5f0.7820865974627469';
+        $this->admin();
+
+        Livewire::test(ContactSettings::class)
+            ->set('content.map_query', $mapUrl)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('Contact page updated.');
+
+        $this->assertSame($mapUrl, app(ContactPageService::class)->edit()['map_query']);
+        $this->get(route('customer.contact'))
+            ->assertOk()
+            ->assertSee('src="'.$mapUrl.'"', false);
     }
 
     public function test_admin_authentication_is_required_for_editing_and_saving(): void

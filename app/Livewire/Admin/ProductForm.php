@@ -102,6 +102,8 @@ class ProductForm extends Component
     public function mount(ProductService $service, ?int $productId = null): void
     {
         if ($productId === null) {
+            $this->sku = $service->nextSku();
+
             return;
         }
 

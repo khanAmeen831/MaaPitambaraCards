@@ -87,7 +87,7 @@ class AdminPanelTest extends TestCase
         $settingsMenu = substr($html, $settingsStart, $settingsEnd - $settingsStart);
         $this->assertMatchesRegularExpression('/<details\b[^>]*\bopen\b/', $settingsMenu);
 
-        foreach (['admin.settings.about', 'admin.settings.contact', 'admin.our-customers', 'admin.sliders', 'admin.why-choose-us', 'admin.testimonials'] as $route) {
+        foreach (['admin.settings.about', 'admin.settings.contact', 'admin.our-customers', 'admin.careers', 'admin.sliders', 'admin.why-choose-us', 'admin.testimonials'] as $route) {
             $this->assertStringContainsString('href="'.route($route).'"', $settingsMenu);
         }
 

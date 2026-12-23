@@ -3,6 +3,7 @@
 namespace App\Livewire\Customer;
 
 use App\Repositories\ContactPageRepository;
+use App\Services\ContactPageService;
 use App\Services\Customer\EnquiryService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -30,8 +31,11 @@ class Contact extends Component
 
     public function render()
     {
+        $contactContent = app(ContactPageRepository::class)->get();
+
         return view('livewire.customer.contact', [
-            'contactContent' => app(ContactPageRepository::class)->get(),
+            'contactContent' => $contactContent,
+            'mapUrl' => app(ContactPageService::class)->mapUrl($contactContent['map_query']),
         ]);
     }
 }

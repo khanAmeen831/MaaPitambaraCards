@@ -49,6 +49,11 @@
                 <div class="field">
                     <label for="product-sku">SKU</label>
                     <input id="product-sku" type="text" wire:model="sku" maxlength="100" required>
+                    @if ($editingId === null)
+                        <p class="muted slider-help">A SKU is suggested automatically, or enter your own. Deleted product SKUs may be reused.</p>
+                    @else
+                        <p class="muted slider-help">You can change this SKU. It must be unique among active products.</p>
+                    @endif
                     @error('sku') <p class="error" role="alert">{{ $message }}</p> @enderror
                 </div>
                 <div class="field slider-wide">

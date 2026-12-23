@@ -68,8 +68,12 @@ class ProductManagementTest extends TestCase
 
     public function test_admin_can_create_view_edit_and_soft_delete_product_with_multiple_images(): void
     {
+        $fields = $this->fields();
+        unset($fields['sku']);
+
         Livewire::test(ProductForm::class)
-            ->set($this->fields())
+            ->assertSet('sku', 'MPC-ID-0001')
+            ->set($fields)
             ->set('images', [$this->image(), $this->image('second.png')])
             ->call('save')
             ->assertHasNoErrors()
@@ -77,6 +81,7 @@ class ProductManagementTest extends TestCase
         $this->get(route('admin.products'))->assertSee('Product created.');
 
         $product = Product::with('images')->firstOrFail();
+        $this->assertSame('MPC-ID-0001', $product->sku);
         $this->assertEquals($this->category->id, $product->category_id);
         $this->assertEquals($this->subcategory->id, $product->subcategory_id);
         $this->assertSame($this->fields()['specifications'], $product->specifications);
@@ -91,8 +96,9 @@ class ProductManagementTest extends TestCase
             ->assertSee('Custom Quote')->assertSee('Wholesale');
 
         Livewire::test(ProductForm::class, ['productId' => $product->id])
-            ->assertSet('sku', 'ID-101')
+            ->assertSet('sku', 'MPC-ID-0001')
             ->call('removeImage', $product->images[0]->id)
+            ->set('sku', 'CUSTOM-EDIT-01')
             ->set('name', 'Updated cards')
             ->set('images', [$this->image('replacement.png')])
             ->call('save')
@@ -101,6 +107,7 @@ class ProductManagementTest extends TestCase
         $this->get(route('admin.products'))->assertSee('Product updated.');
         $product->refresh()->load('images');
         $this->assertSame('Updated cards', $product->name);
+        $this->assertSame('CUSTOM-EDIT-01', $product->sku);
         $this->assertCount(2, $product->images);
         Storage::disk('public')->assertMissing($oldPath);
         Storage::disk('public')->assertExists([$keptPath, $product->images[1]->path]);
@@ -129,12 +136,44 @@ class ProductManagementTest extends TestCase
         $this->get(route('admin.products.edit', 99999))->assertNotFound();
     }
 
+    public function test_product_search_filters_by_sku_and_categories_and_resets_pagination(): void
+    {
+        for ($index = 1; $index <= 11; $index++) {
+            $sku = sprintf('SKU-%02d', $index);
+            $product = Product::create(array_merge($this->fields(), [
+                'sku' => $sku,
+                'name' => sprintf('Product %02d', $index),
+            ]));
+            $product->images()->create(['path' => 'products/'.$sku.'.png']);
+        }
+
+        Livewire::test(Products::class)
+            ->call('nextPage')
+            ->assertSee('Product 01')
+            ->set('search', 'SKU-01')
+            ->assertSee('Product 01')
+            ->assertDontSee('Product 11')
+            ->set('search', 'Product 05')
+            ->assertSee('Product 05')
+            ->assertDontSee('Product 11')
+            ->set('search', 'id cards')
+            ->assertSee('Product 11')
+            ->assertSee('Product 02')
+            ->assertDontSee('Product 01')
+            ->set('search', 'Cards')
+            ->assertSee('Product 11')
+            ->assertSee('Product 02')
+            ->assertDontSee('Product 01')
+            ->set('search', 'no matching product')
+            ->assertSee('No products match your search.');
+    }
+
     public function test_required_fields_and_image_validation(): void
     {
         Livewire::test(ProductForm::class)
             ->set('specifications', [])->set('options', [])->set('pricing_tiers', [])
             ->call('save')
-            ->assertHasErrors(['category_id', 'subcategory_id', 'sku', 'name', 'description', 'specifications', 'options', 'pricing_tiers']);
+            ->assertHasErrors(['category_id', 'subcategory_id', 'name', 'description', 'specifications', 'options', 'pricing_tiers']);
 
         Livewire::test(ProductForm::class)->set($this->fields())->call('save')->assertHasErrors(['images']);
         Livewire::test(ProductForm::class)->set($this->fields())
@@ -169,13 +208,55 @@ class ProductManagementTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles('products'));
     }
 
-    public function test_sku_is_unique_even_for_deleted_products(): void
+    public function test_new_product_sku_can_be_reused_after_soft_deletion(): void
     {
-        Livewire::test(ProductForm::class)->set($this->fields())->set('images', [$this->image()])->call('save')->assertHasNoErrors();
-        Product::firstOrFail()->delete();
-        Livewire::test(ProductForm::class)->set($this->fields())->set('images', [$this->image()])
-            ->call('save')->assertHasErrors(['sku']);
-        $this->assertCount(1, Storage::disk('public')->allFiles('products'));
+        $deletedProduct = Product::create(array_merge($this->fields(), [
+            'sku' => 'MPC-ID-0001',
+            'name' => 'Deleted product',
+        ]));
+        $deletedProduct->delete();
+        Product::create(array_merge($this->fields(), [
+            'sku' => 'MPC-ID-0002',
+            'name' => 'Active product',
+        ]));
+
+        Livewire::test(ProductForm::class)
+            ->assertSet('sku', 'MPC-ID-0001')
+            ->assertDontSee('readonly', false)
+            ->set($this->fields())
+            ->set('sku', 'MPC-ID-0001')
+            ->set('name', 'Replacement product')
+            ->set('images', [$this->image()])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('admin.products'));
+
+        $this->assertSoftDeleted('products', ['id' => $deletedProduct->id]);
+        $this->assertDatabaseHas('products', ['id' => $deletedProduct->id, 'sku' => 'MPC-ID-0001']);
+        $this->assertDatabaseHas('products', ['name' => 'Replacement product', 'sku' => 'MPC-ID-0001', 'deleted_at' => null]);
+    }
+
+    public function test_admin_can_set_a_manual_sku_but_cannot_duplicate_an_active_sku(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->assertDontSee('readonly', false)
+            ->set($this->fields())
+            ->set('sku', 'MANUAL-001')
+            ->set('images', [$this->image()])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('products', ['name' => 'PVC ID cards', 'sku' => 'MANUAL-001', 'deleted_at' => null]);
+
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('sku', 'MANUAL-001')
+            ->set('images', [$this->image('duplicate.png')])
+            ->call('save')
+            ->assertHasErrors(['sku'])
+            ->assertSee('This SKU has already been taken.');
+
+        $this->assertDatabaseCount('products', 1);
     }
 
     public function test_at_least_one_existing_image_must_remain_and_other_products_images_cannot_be_removed(): void
@@ -184,7 +265,7 @@ class ProductManagementTest extends TestCase
         $first = Product::with('images')->firstOrFail();
         $secondFields = array_merge($this->fields(), ['sku' => 'ID-102', 'name' => 'Other product']);
         Livewire::test(ProductForm::class)->set($secondFields)->set('images', [$this->image()])->call('save')->assertHasNoErrors();
-        $second = Product::with('images')->where('sku', 'ID-102')->firstOrFail();
+        $second = Product::with('images')->where('name', 'Other product')->firstOrFail();
 
         Livewire::test(ProductForm::class, ['productId' => $first->id])
             ->call('removeImage', $first->images[0]->id)->call('save')->assertHasErrors(['images']);

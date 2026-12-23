@@ -68,6 +68,9 @@
         .checkbox-label input { width: 16px; height: 16px; margin: 0; accent-color: #624455; }
         .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
         .page-heading-note { padding: 9px 13px; border: 1px solid #ebe2dc; border-radius: 8px; background: #fffdfa; color: #8f7c80; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .page-heading-note.count-filter { display: inline-flex; align-items: center; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+        .page-heading-note.count-filter:hover, .page-heading-note.count-filter[aria-pressed="true"] { border-color: #e2c6aa; background: #fbf3e9; color: #765468; }
+        .page-heading-note.count-filter:disabled { opacity: .65; cursor: default; }
         .section-heading { display: flex; align-items: flex-start; gap: 13px; }
         .section-icon { display: grid; place-items: center; width: 39px; height: 39px; flex: none; border: 1px solid #f0e2d4; border-radius: 10px; background: #fbf3e9; color: #a16d42; }
         .section-icon svg, .search-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -110,6 +113,19 @@
         .pagination { justify-content: space-between; padding: 20px 28px; color: #8a7f87; font-size: 12px; }
         .pagination button { padding: 8px 12px; border: 1px solid #e9e1e6; border-radius: 7px; background: #fff; color: #68495b; font-size: 11px; font-weight: 700; cursor: pointer; }
         .pagination button:disabled { color: #c3b9bf; cursor: default; }
+        .quote-modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 24px; background: #20191eaa; }
+        .quote-modal-panel { width: min(100%, 760px); max-height: min(90vh, 900px); overflow-y: auto; padding: 30px; border: 1px solid #eee9e4; border-radius: 16px; background: #fffefa; box-shadow: 0 24px 80px #100b1b55; }
+        .quote-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid #eee9e4; }
+        .quote-modal-header h2 { margin: 8px 0 5px; color: #332a34; font-family: Georgia, 'Times New Roman', serif; font-size: 25px; font-weight: 400; }
+        .quote-modal-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid #e9e1e6; border-radius: 8px; background: #fff; color: #68495b; font-size: 22px; cursor: pointer; }
+        .quote-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 24px 0; }
+        .quote-modal-field { min-width: 0; overflow-wrap: anywhere; }
+        .quote-modal-field-wide { grid-column: 1 / -1; }
+        .quote-modal-field dt { margin-bottom: 6px; color: #9a8d95; font-size: 10px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+        .quote-modal-field dd { margin: 0; color: #4c414b; font-size: 13px; line-height: 1.65; }
+        .quote-modal-items { display: grid; gap: 6px; margin: 0; padding-left: 20px; }
+        .quote-modal-message { white-space: pre-line; }
+        .quote-modal-footer { display: flex; justify-content: flex-end; padding-top: 20px; border-top: 1px solid #eee9e4; }
         .dashboard-card { display: flex; justify-content: space-between; gap: 30px; background: linear-gradient(115deg, #fff 60%, #fcf4ec); }
         .dashboard-card .dashboard-title { margin-top: 12px; }
         .dashboard-mark { display: grid; place-items: center; align-self: center; width: 78px; height: 78px; flex-shrink: 0; border: 1px solid #e9d8ca; border-radius: 50%; color: #b78a64; font-family: Georgia, serif; font-size: 36px; }
@@ -175,6 +191,11 @@
             .table-scroll-hint { display: block; padding: 0 20px 12px; color: #8a7f87; font-size: 11px; }
             .pagination { padding: 18px 20px; }
             .page-heading-note { display: none; }
+            .page-heading.count-heading { align-items: flex-start; flex-direction: column; }
+            .quote-modal-backdrop { padding: 12px; }
+            .quote-modal-panel { max-height: 94vh; padding: 22px; }
+            .quote-modal-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+            .quote-modal-field-wide { grid-column: auto; }
             .product-detail-layout { grid-template-columns: minmax(0, 1fr); }
             .product-row-three { grid-template-columns: 1fr; gap: 0; }
             .product-row-three > .text-button { justify-self: start; }

@@ -17,7 +17,16 @@
             </div>
             @include('livewire.customer.partials.form-field', ['field' => 'message', 'label' => 'Selected items / printing specifications', 'type' => 'textarea'])
             <div><label for="attachment" class="block text-xs font-semibold text-gray-600 mb-1">Artwork / logo (PDF, PNG, JPG; max 5 MB)</label><input id="attachment" type="file" wire:model="attachment" accept=".pdf,.png,.jpg,.jpeg">@error('attachment') <p class="text-red-700 text-sm">{{ $message }}</p> @enderror</div>
-            <button type="submit" wire:loading.attr="disabled" class="w-full py-4 rounded-full bg-brandOrange text-white font-bold shadow-lg">Submit Quote Request</button>
+            <button type="submit" wire:loading.attr="disabled" wire:target="submit" class="inline-flex w-full items-center justify-center gap-2 py-4 rounded-full bg-brandOrange text-white font-bold shadow-lg transition disabled:cursor-wait disabled:opacity-70">
+                <span wire:loading.remove wire:target="submit">Submit Quote Request</span>
+                <span wire:loading wire:target="submit" class="inline-flex items-center gap-2" role="status" aria-live="polite">
+                    <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    Sending quote request...
+                </span>
+            </button>
         </form>
     </section>
 </div>
