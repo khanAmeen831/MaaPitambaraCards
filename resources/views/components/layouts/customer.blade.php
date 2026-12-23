@@ -38,11 +38,9 @@
             <div>
                 <h2 class="font-bold text-brandLime mb-5">Our Services</h2>
                 <ul class="space-y-2.5 text-sm text-white/75">
-                    <li><a href="{{ route('customer.services.id') }}" wire:navigate class="hover:text-brandLime transition">ID Cards &amp; Lanyards</a></li>
-                    <li><a href="{{ route('customer.services.stationery') }}" wire:navigate class="hover:text-brandLime transition">Stationery Printing</a></li>
-                    <li><a href="{{ route('customer.services.promo') }}" wire:navigate class="hover:text-brandLime transition">Promotional Gifts</a></li>
-                    <li><a href="{{ route('customer.services.promo') }}" wire:navigate class="hover:text-brandLime transition">Custom Medals</a></li>
-                    <li><a href="{{ route('customer.services.promo') }}" wire:navigate class="hover:text-brandLime transition">Mug Printing</a></li>
+                    @foreach ($footerCategories as $category)
+                        <li><a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="hover:text-brandLime transition">{{ $category->name }}</a></li>
+                    @endforeach
                 </ul>
             </div>
             <div>

@@ -5,6 +5,7 @@ use App\Livewire\Admin\Categories;
 use App\Livewire\Admin\ChangePassword;
 use App\Livewire\Admin\ContactSettings;
 use App\Livewire\Admin\Login;
+use App\Livewire\Admin\OurCustomers;
 use App\Livewire\Admin\ProductDetails;
 use App\Livewire\Admin\ProductForm;
 use App\Livewire\Admin\Products;
@@ -29,6 +30,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('sliders/{sliderId}', SliderDetails::class)->whereNumber('sliderId')->name('sliders.show');
         Route::get('why-choose-us', WhyChooseUs::class)->name('why-choose-us');
         Route::get('testimonials', Testimonials::class)->name('testimonials');
+        Route::get('our-customers', OurCustomers::class)->name('our-customers');
         Route::get('settings/about', AboutSettings::class)->name('settings.about');
         Route::get('settings/contact', ContactSettings::class)->name('settings.contact');
         Route::get('products', Products::class)->name('products');

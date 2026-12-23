@@ -57,6 +57,14 @@ are deleted after a successful edit. If a category or subcategory becomes
 unavailable, select an active replacement when editing the product. Add and
 edit products on their dedicated pages, accessible from the product list.
 
+The **Our Customers** page under Settings manages the client cards displayed
+at `/customers`. Client images may be JPG, PNG or WebP up to 5 MB and are
+stored on the public disk; run `php artisan storage:link` to serve them. To add
+the supplied illustrative sample cards for a local preview, run
+`php artisan db:seed --class=ClientSeeder`. The seeder only adds samples when
+the clients table is empty; replace them with verified customer information
+before publishing.
+
 ## Customer frontend
 
 The customer Livewire site is available at `/`; its routes are in

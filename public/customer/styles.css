@@ -161,6 +161,15 @@
     }
 
     .about-stat-value { position: relative; }
+    .about-story-content {
+      max-width: 80rem;
+      margin-inline: auto;
+      padding-inline: 1rem;
+      text-align: left;
+    }
+    @media (min-width: 640px) {
+      .about-story-content { padding-inline: 1.5rem; }
+    }
     .about-stat-outline {
       position: absolute;
       left: 50%;

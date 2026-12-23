@@ -76,6 +76,25 @@ class AdminPanelTest extends TestCase
         }
     }
 
+    public function test_settings_navigation_groups_content_links_and_opens_for_selected_page(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $html = $this->get(route('admin.sliders'))->assertOk()->getContent();
+        $settingsStart = strpos($html, '<details');
+        $this->assertNotFalse($settingsStart);
+        $settingsEnd = strpos($html, '</details>', $settingsStart);
+        $this->assertNotFalse($settingsEnd);
+        $settingsMenu = substr($html, $settingsStart, $settingsEnd - $settingsStart);
+        $this->assertMatchesRegularExpression('/<details\b[^>]*\bopen\b/', $settingsMenu);
+
+        foreach (['admin.settings.about', 'admin.settings.contact', 'admin.our-customers', 'admin.sliders', 'admin.why-choose-us', 'admin.testimonials'] as $route) {
+            $this->assertStringContainsString('href="'.route($route).'"', $settingsMenu);
+        }
+
+        $this->assertStringContainsString('Settings', $settingsMenu);
+        $this->assertStringContainsString('<svg', $settingsMenu);
+    }
+
     public function test_invalid_credentials_are_rejected_and_repeated_attempts_are_throttled(): void
     {
         $this->admin();

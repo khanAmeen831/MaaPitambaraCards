@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Repositories\ContactPageRepository;
+use App\Repositories\Customer\CatalogRepository;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as ViewInstance;
@@ -23,7 +24,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::composer('components.layouts.customer', function (ViewInstance $view): void {
-            $view->with('footerContact', app(ContactPageRepository::class)->get());
+            $view->with([
+                'footerContact' => app(ContactPageRepository::class)->get(),
+                'footerCategories' => app(CatalogRepository::class)->categories(),
+            ]);
         });
     }
 }

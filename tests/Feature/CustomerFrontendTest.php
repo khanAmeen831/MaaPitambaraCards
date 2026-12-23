@@ -79,6 +79,26 @@ class CustomerFrontendTest extends TestCase
         $this->get(route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]))->assertNotFound();
     }
 
+    public function test_footer_lists_active_main_categories_with_links_to_category_pages(): void
+    {
+        $category = Category::create(['name' => 'Cards', 'is_active' => true]);
+        $subcategory = Category::create(['name' => 'Business Cards', 'parent_id' => $category->id, 'is_active' => true]);
+        $inactiveCategory = Category::create(['name' => 'Inactive', 'is_active' => false]);
+        $deletedCategory = Category::create(['name' => 'Deleted', 'is_active' => true]);
+        $deletedCategory->delete();
+
+        $this->get(route('customer.about'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Categories</h2>',
+                'href="'.route('customer.categories.show', $category->id).'"',
+                '>Cards</a>',
+            ], false)
+            ->assertDontSee('href="'.route('customer.categories.show', $subcategory->id).'"', false)
+            ->assertDontSee('href="'.route('customer.categories.show', $inactiveCategory->id).'"', false)
+            ->assertDontSee('href="'.route('customer.categories.show', $deletedCategory->id).'"', false);
+    }
+
     public function test_product_without_images_shows_a_placeholder_instead_of_an_image_viewer(): void
     {
         $product = $this->product();

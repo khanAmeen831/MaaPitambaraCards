@@ -1,8 +1,8 @@
 <div>
-    <section class="bg-brandDark text-white py-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 text-left max-w-3xl">
+    <section class="bg-brandDark text-white py-14">
+        <div class="about-story-content">
             <span class="text-xs font-bold uppercase tracking-widest text-brandLime">{{ $about->content['story_label'] }}</span>
-            <h1 class="font-display font-extrabold text-3xl sm:text-5xl mt-3">{{ $about->content['story_heading'] }}</h1>
+            <h1 class="font-display font-extrabold text-3xl sm:text-4xl mt-2">{{ $about->content['story_heading'] }}</h1>
             <p class="text-white/80 text-sm sm:text-base mt-4 leading-relaxed">{{ $about->content['story_description'] }}</p>
         </div>
     </section>
@@ -18,7 +18,7 @@
         </div>
     </section>
 
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 py-16 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+    <section class="max-w-7xl text-left mx-auto px-4 sm:px-6 py-16 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div class="space-y-4">
             <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-brandDark">{{ $about->content['mission_heading'] }}</h2>
             <p class="text-sm sm:text-base text-gray-600 leading-relaxed">{{ $about->content['mission_description'] }}</p>
