@@ -1,5 +1,5 @@
 <div x-on:career-application-form-opened.window="$nextTick(() => $refs.applicationForm.scrollIntoView({ behavior: 'smooth', block: 'start' }))">
-    <section class="bg-brandDark text-white py-14"><div class="max-w-7xl mx-auto px-4 sm:px-6"><span class="text-xs font-bold uppercase tracking-widest text-brandLime">Build With Us</span><h1 class="font-display font-extrabold text-3xl sm:text-4xl mt-2">Careers at Maa Pitambara Cards</h1><p class="text-white/80 mt-2">Join a creative printing studio where design craftsmanship meets modern production.</p></div></section>
+    <section class="bg-brandDark text-white py-14"><div class="max-w-7xl mx-auto px-4 sm:px-6"><span class="text-xs font-bold uppercase tracking-widest text-brandLime">Build With Us</span><h1 class="font-display font-extrabold text-3xl sm:text-4xl mt-2">Careers at Maa Pitambara Cards</h1><p class="text-white/80 mt-2 text-justify">Join a creative printing studio where design craftsmanship meets modern production.</p></div></section>
     <section class="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-5">
         @if ($notice) <p role="status" class="rounded-xl bg-green-50 p-3 text-green-800">{{ $notice }}</p> @endif
         @forelse ($openings as $opening)
@@ -7,7 +7,7 @@
                 <div>
                     <span class="text-xs text-brandGreen font-bold">{{ $opening->label }}</span>
                     <h2 class="font-display font-bold text-xl mt-1">{{ $opening->title }}</h2>
-                    <p class="text-sm text-gray-600 mt-2 whitespace-pre-line">{{ $opening->description }}</p>
+                    <p class="text-sm text-gray-600 mt-2 whitespace-pre-line text-justify">{{ $opening->description }}</p>
                 </div>
                 <button type="button" wire:click="apply(@js($opening->title))" class="shrink-0 px-6 py-2.5 rounded-full bg-brandOrange text-white font-bold transition duration-200 hover:-translate-y-0.5 hover:bg-brandDark hover:shadow-md">Apply Now</button>
             </div>

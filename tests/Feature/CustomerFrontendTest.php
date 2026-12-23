@@ -46,7 +46,12 @@ class CustomerFrontendTest extends TestCase
         Slider::create(['category_id' => $product->category_id, 'label' => 'New', 'heading' => 'Our cards', 'sub_heading' => 'Printed for you', 'button_text' => 'Explore', 'image_path' => 'sliders/card.jpg']);
         $this->get(route('customer.home'))->assertOk()->assertSee('Our cards')->assertSee('Custom card')
             ->assertSee('src="/storage/sliders/card.jpg"', false)->assertSee('src="/storage/products/card.jpg"', false);
-        $this->get(route('customer.categories.show', $product->category_id))->assertOk()->assertSee('Custom card');
+        $this->get(route('customer.categories.show', $product->category_id))
+            ->assertOk()
+            ->assertSee('Custom card')
+            ->assertSee('SKU: CARD-1', false)
+            ->assertDontSee('Printed card')
+            ->assertSee('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6', false);
         $this->get(route('customer.products.show', $product->id))->assertOk()->assertSee('Material')->assertSee('Portrait')->assertSee('Bulk')
             ->assertSee('src="/storage/products/card.jpg"', false);
         foreach (['about', 'customers', 'services.id', 'services.stationery', 'services.promo', 'contact', 'career', 'quote', 'catalog'] as $name) {
@@ -119,6 +124,7 @@ class CustomerFrontendTest extends TestCase
         $otherSubcategory = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
         $related = $product->replicate()->fill([
             'sku' => 'RELATED', 'name' => 'Related accessory', 'subcategory_id' => $otherSubcategory->id,
+            'description' => 'Related product details should not appear in the card.',
             'pricing_tiers' => [['slab' => '100+', 'price' => '0', 'savings' => 'Bulk']],
         ]);
         $related->save();
@@ -140,11 +146,15 @@ class CustomerFrontendTest extends TestCase
 
         $this->get(route('customer.products.show', $product->id))
             ->assertOk()
+            ->assertSee('w-full px-4 py-8 sm:px-6 sm:py-12', false)
             ->assertSee('Explore Other Products')
             ->assertSee('Related accessory')
+            ->assertSee('SKU: RELATED', false)
+            ->assertDontSee('Related product details should not appear in the card.')
+            ->assertSee('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6', false)
             ->assertSee(route('customer.products.show', $related->id))
             ->assertSee('src="/storage/products/related.jpg"', false)
-            ->assertSee('Price for 100+')
+            ->assertSee('100+')
             ->assertDontSee(route('customer.products.show', $product->id))
             ->assertDontSee('Unrelated gift')
             ->assertDontSee('Hidden accessory')
@@ -175,11 +185,13 @@ class CustomerFrontendTest extends TestCase
         $this->assertCount(4, $visibleProducts);
     }
 
-    public function test_home_shows_up_to_two_visible_products_per_category(): void
+    public function test_home_shows_up_to_six_visible_products_per_category(): void
     {
         $product = $this->product();
-        for ($i = 2; $i <= 5; $i++) {
-            $product->replicate()->fill(['sku' => "CARD-$i", 'name' => "Card $i"])->save();
+        for ($i = 2; $i <= 8; $i++) {
+            $replicatedProduct = $product->replicate()->fill(['sku' => "CARD-$i", 'name' => "Card $i"]);
+            $replicatedProduct->save();
+            $replicatedProduct->images()->create(['path' => 'products/card.jpg']);
         }
 
         $otherCategory = Category::create(['name' => 'Gifts', 'is_active' => true]);
@@ -198,7 +210,7 @@ class CustomerFrontendTest extends TestCase
                 'sku' => "BOOK-$i", 'name' => "Notebook $i",
             ])->save();
         }
-        Category::create(['name' => 'Empty', 'is_active' => true]);
+        $emptyCategory = Category::create(['name' => 'Empty', 'is_active' => true]);
 
         $hiddenSubcategory = Category::create(['name' => 'Hidden', 'parent_id' => $otherCategory->id, 'is_active' => false]);
         $product->replicate()->fill([
@@ -214,17 +226,25 @@ class CustomerFrontendTest extends TestCase
 
         $products = app(CatalogService::class)->home()['products'];
 
-        $this->assertCount(5, $products);
-        $this->assertCount(2, $products->where('category_id', $product->category_id));
-        $this->assertSame([$singleProduct->id], $products->where('category_id', $otherCategory->id)->pluck('id')->values()->all());
-        $this->assertCount(2, $products->where('category_id', $stationery->id));
+        $this->assertCount(3, $products);
+        $this->assertCount(6, $products->get($product->category_id));
+        $this->assertSame([$singleProduct->id], $products->get($otherCategory->id)->pluck('id')->values()->all());
+        $this->assertCount(2, $products->get($stationery->id));
         $response = $this->get(route('customer.home'))->assertOk()->assertSee('Only gift')
             ->assertSee('Notebook 1')->assertSee('Notebook 2')
+            ->assertSee('SKU: CARD-', false)
+            ->assertSee('h-full w-full object-cover', false)
+            ->assertDontSee('Printed card')
+            ->assertSee('aria-labelledby="featured-category-'.$product->category_id.'"', false)
+            ->assertSee('aria-labelledby="featured-category-'.$otherCategory->id.'"', false)
+            ->assertSee('aria-labelledby="featured-category-'.$stationery->id.'"', false)
+            ->assertDontSee('aria-labelledby="featured-category-'.$emptyCategory->id.'"', false)
+            ->assertSee('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6', false)
             ->assertDontSee('Hidden product')->assertDontSee('Inactive product');
         $cardLinks = Product::where('category_id', $product->category_id)->get()->filter(
             fn (Product $card) => str_contains($response->getContent(), 'href="'.route('customer.products.show', $card->id).'"')
         );
-        $this->assertCount(2, $cardLinks);
+        $this->assertCount(6, $cardLinks);
     }
 
     public function test_quote_cart_validates_options_and_saves_product_snapshots(): void

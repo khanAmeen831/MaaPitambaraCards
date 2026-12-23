@@ -3,7 +3,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             <span class="text-xs font-bold uppercase tracking-widest text-brandLime">Our Community</span>
             <h1 class="font-display font-extrabold text-3xl sm:text-4xl mt-2">Our Customers</h1>
-            <p class="text-white/80 text-sm sm:text-base mt-4 leading-relaxed">A showcase of the organizations and ideas behind great printing projects.</p>
+            <p class="text-white/80 text-sm sm:text-base mt-4 leading-relaxed text-justify">A showcase of the organizations and ideas behind great printing projects.</p>
         </div>
     </section>
 
@@ -19,7 +19,7 @@
                     <article wire:key="client-{{ $client->id }}" class="group rounded-2xl bg-brandSurface text-center px-3 py-7 sm:p-8 hover:bg-[#edf5ec] transition-colors duration-300">
                         <img src="{{ '/storage/'.$client->image_path }}" alt="{{ $client->name }}" loading="lazy" class="mx-auto w-20 h-20 rounded-full object-cover ring-4 ring-white shadow-sm motion-safe:group-hover:-translate-y-1 transition-transform duration-300">
                         <h3 class="font-display font-bold text-sm sm:text-base text-brandDark mt-4">{{ $client->name }}</h3>
-                        <p class="text-xs text-gray-600 mt-1">{{ $client->specification }}</p>
+                        <p class="text-xs text-gray-600 mt-1 text-justify">{{ $client->specification }}</p>
                     </article>
                 @empty
                     <p class="col-span-full rounded-2xl bg-brandSurface px-6 py-12 text-center text-sm text-gray-600">No clients have been added yet.</p>
@@ -51,7 +51,7 @@
         <div class="mt-10 rounded-3xl bg-brandDark text-white p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div>
                 <h2 class="font-display font-bold text-xl sm:text-2xl">Have a project in mind?</h2>
-                <p class="text-sm text-white/75 mt-2">Tell us what you need and we will help you get started.</p>
+                <p class="text-sm text-white/75 mt-2 text-justify">Tell us what you need and we will help you get started.</p>
             </div>
             <a href="{{ route('customer.quote') }}" wire:navigate class="inline-flex px-6 py-3 rounded-full bg-brandOrange hover:bg-orange-600 text-white font-display font-bold text-sm transition">Get a Quote &rarr;</a>
         </div>
