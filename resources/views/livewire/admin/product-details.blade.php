@@ -21,6 +21,16 @@
                         <div><span class="field-label">{{ $specification['label'] }}</span><strong>{{ $specification['value'] }}</strong></div>
                     @endforeach
                 </div>
+                @if (! empty($product->variants))
+                    <div class="product-section">
+                        <h3>Variants</h3>
+                        <div class="product-specifications">
+                            @foreach ($product->variants as $variant)
+                                <div><span class="field-label">{{ $variant['label'] }}</span><strong>{{ $variant['value'] }}</strong></div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 <div class="product-section">
                     <h3>Available options / sizes</h3>
                     <div class="product-options">

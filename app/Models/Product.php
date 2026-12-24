@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['category_id', 'subcategory_id', 'sku', 'name', 'description', 'specifications', 'options', 'pricing_tiers'])]
+#[Fillable(['category_id', 'subcategory_id', 'sku', 'name', 'description', 'specifications', 'variants', 'options', 'pricing_tiers'])]
 class Product extends Model
 {
     use SoftDeletes;
@@ -17,6 +17,7 @@ class Product extends Model
     {
         return [
             'specifications' => 'array',
+            'variants' => 'array',
             'options' => 'array',
             'pricing_tiers' => 'array',
         ];

@@ -5,11 +5,11 @@
             alt=""
             class="absolute inset-x-0 top-0 h-full w-full object-cover object-left sm:h-[calc(100%+100px)] sm:object-center"
         >
-        <div class="absolute inset-0 bg-gradient-to-r from-brandDark/95 via-brandDark/80" aria-hidden="true"></div>
+        <div class="about-story-overlay absolute inset-0 bg-gradient-to-r from-brandDark/95 via-brandDark/80" aria-hidden="true"></div>
         <div class="about-story-content relative py-12 sm:py-14">
             <span class="text-xs font-bold uppercase tracking-widest text-brandLime">{{ $about->content['story_label'] }}</span>
             <h1 class="font-display font-extrabold text-3xl sm:text-4xl mt-2">{{ $about->content['story_heading'] }}</h1>
-            <p class="max-w-3xl text-white/85 text-sm sm:text-base mt-4 leading-relaxed text-justify">{{ $about->content['story_description'] }}</p>
+            <p class="w-full text-white/85 text-sm sm:text-base mt-4 leading-relaxed text-justify">{{ $about->content['story_description'] }}</p>
         </div>
     </section>
 

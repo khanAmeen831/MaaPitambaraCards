@@ -54,6 +54,30 @@
                 @endif
 
                 <form wire:submit="addToQuote" class="mt-6">
+                    @if (! empty($product->variants))
+                        <section class="mb-6" aria-labelledby="product-variants-heading">
+                            <h2 id="product-variants-heading" class="text-xs font-bold uppercase tracking-wide text-gray-500">Variants</h2>
+                            @foreach (collect($product->variants)->groupBy('label') as $label => $variants)
+                                <fieldset wire:key="product-variant-group-{{ bin2hex((string) $label) }}" class="mt-4">
+                                    <legend class="sr-only">{{ $label }}</legend>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span aria-hidden="true" class="max-w-full break-words text-xs font-bold text-gray-500">{{ $label }}:</span>
+                                        @foreach ($variants as $variant)
+                                            <label wire:key="product-variant-{{ bin2hex((string) $label) }}-{{ $loop->index }}" class="max-w-full cursor-pointer">
+                                                <input type="radio" name="variant-{{ bin2hex((string) $label) }}" value="{{ $variant['value'] }}" wire:model="selectedVariants.{{ bin2hex((string) $label) }}" class="peer sr-only">
+                                                <span class="block break-words rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brandDark peer-checked:border-brandGreen peer-checked:bg-green-50 peer-checked:text-brandGreen peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brandGreen">{{ $variant['value'] }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+                            @endforeach
+                            @error('selectedVariants') <p role="alert" class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                            @foreach ($errors->get('selectedVariants.*') as $variantErrors)
+                                @foreach ($variantErrors as $variantError) <p role="alert" class="mt-1 text-sm text-red-700">{{ $variantError }}</p> @endforeach
+                            @endforeach
+                        </section>
+                    @endif
+
                     <fieldset>
                         <legend class="text-xs font-bold uppercase tracking-wide text-gray-500">Available Options / Sizes</legend>
                         <div class="mt-2 flex flex-wrap gap-2">
@@ -67,7 +91,7 @@
                     </fieldset>
                     @error('option') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 
-                    <section class="mt-6 overflow-hidden rounded-2xl border border-[#e7ebe5]">
+                    <section class="mt-6 hidden overflow-hidden rounded-2xl border border-[#e7ebe5]">
                         <h2 class="bg-[#edf4ed] px-5 py-4 text-sm font-bold">Bulk Quantity Pricing Tiers</h2>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm">

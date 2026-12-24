@@ -170,6 +170,12 @@
     @media (min-width: 640px) {
       .about-story-content { padding-inline: 1.5rem; }
     }
+    @media (min-width: 768px) {
+      .about-story-content { padding-inline-start: clamp(12rem, 25vw, 20rem); }
+      .about-story-overlay.bg-gradient-to-r {
+        background-image: linear-gradient(to right, rgba(27, 36, 25, 0.12) 0%, rgba(27, 36, 25, 0.3) 16%, rgba(27, 36, 25, 0.9) 30%, rgba(27, 36, 25, 0.9) 70%, rgba(27, 36, 25, 0.58) 100%);
+      }
+    }
     .about-stat-outline {
       position: absolute;
       left: 50%;

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Admin\QuoteInquiries;
 use App\Livewire\Customer\Career;
 use App\Livewire\Customer\Contact;
 use App\Livewire\Customer\ProductDetails;
 use App\Livewire\Customer\Quote;
 use App\Mail\CustomerEnquirySubmitted;
+use App\Models\Admin;
 use App\Models\CareerOpening;
 use App\Models\Category;
 use App\Models\Product;
@@ -116,6 +118,21 @@ class CustomerFrontendTest extends TestCase
             ->assertOk()
             ->assertSee('Image unavailable')
             ->assertDontSee('View full image');
+    }
+
+    public function test_product_variants_are_hidden_when_missing_and_escaped_when_present(): void
+    {
+        $product = $this->product();
+
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()->assertDontSee('product-variants-heading', false);
+
+        $product->update(['variants' => [['label' => '<Color>', 'value' => '<Red>']]]);
+
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()->assertSee('product-variants-heading', false)
+            ->assertSee('&lt;Color&gt;', false)->assertSee('&lt;Red&gt;', false)
+            ->assertDontSee('<Color>', false)->assertDontSee('<Red>', false);
     }
 
     public function test_product_details_show_only_other_visible_products_in_the_same_category(): void
@@ -272,6 +289,136 @@ class CustomerFrontendTest extends TestCase
             && $mail->forOwner && $mail->hasTo('owner@example.test'));
         Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
             && ! $mail->forOwner && $mail->hasTo('test@example.test'));
+    }
+
+    public function test_product_requires_an_option_and_a_value_for_each_variant_label(): void
+    {
+        $product = $this->product();
+        $product->update(['variants' => [
+            ['label' => 'Color', 'value' => 'Red'],
+            ['label' => 'Color', 'value' => 'Blue'],
+            ['label' => 'Size', 'value' => 'Large'],
+        ]]);
+
+        Livewire::test(ProductDetails::class, ['productId' => $product->id])
+            ->assertDontSee('No preference')
+            ->call('addToQuote')
+            ->assertHasErrors(['option', 'selectedVariants.'.bin2hex('Color'), 'selectedVariants.'.bin2hex('Size')])
+            ->assertSee('Choose a value for Color.')
+            ->assertSee('Choose a value for Size.')
+            ->set('option', 'Portrait')
+            ->call('addToQuote')
+            ->assertHasErrors(['selectedVariants.'.bin2hex('Color'), 'selectedVariants.'.bin2hex('Size')])
+            ->set('selectedVariants.'.bin2hex('Color'), 'Red')
+            ->call('addToQuote')
+            ->assertHasErrors(['selectedVariants.'.bin2hex('Size')])
+            ->set('option', '')
+            ->set('selectedVariants.'.bin2hex('Size'), 'Large')
+            ->call('addToQuote')
+            ->assertHasErrors(['option'])
+            ->set('option', 'Portrait')
+            ->call('addToQuote')
+            ->assertHasNoErrors()
+            ->set('selectedVariants.'.bin2hex('Color'), '')
+            ->call('addToQuote')
+            ->assertHasErrors(['selectedVariants.'.bin2hex('Color')])
+            ->assertDontSee('Product added to your quote list.');
+        $this->assertSame([
+            ['label' => 'Color', 'value' => 'Red'],
+            ['label' => 'Size', 'value' => 'Large'],
+        ], session('customer_quote_cart')[$product->id]['variants']);
+    }
+
+    public function test_selected_variants_are_included_in_the_quote_and_enquiry(): void
+    {
+        $product = $this->product();
+        $product->update(['variants' => [
+            ['label' => 'Color', 'value' => 'Red'],
+            ['label' => 'Color', 'value' => 'Blue'],
+            ['label' => 'Size', 'value' => 'Large'],
+        ]]);
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
+        Livewire::test(ProductDetails::class, ['productId' => $product->id])
+            ->set('option', 'Portrait')
+            ->set('selectedVariants.'.bin2hex('Color'), 'Blue')
+            ->set('selectedVariants.'.bin2hex('Size'), 'Large')
+            ->call('addToQuote')->assertHasNoErrors();
+
+        Livewire::test(Quote::class)
+            ->assertSee('Color: Blue')->assertSee('Size: Large')
+            ->set([
+                'name' => 'Test User', 'phone' => '1234567890', 'email' => 'test@example.test',
+                'category_id' => (string) $product->category_id, 'quantity' => '100',
+            ])->call('submit')->assertHasNoErrors();
+
+        $enquiry = DB::table('customer_enquiries')->where('type', 'quote')->first();
+        $details = json_decode($enquiry->details, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([
+            ['label' => 'Color', 'value' => 'Blue'],
+            ['label' => 'Size', 'value' => 'Large'],
+        ], $details['items'][0]['variants']);
+        Mail::assertSent(CustomerEnquirySubmitted::class, function (CustomerEnquirySubmitted $mail): bool {
+            $rendered = $mail->render();
+
+            return str_contains($rendered, 'Color: Blue') && str_contains($rendered, 'Size: Large');
+        });
+
+        $this->actingAs(Admin::create([
+            'name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'test-password',
+        ]), 'admin');
+        Livewire::test(QuoteInquiries::class)->call('viewInquiry', $enquiry->id)
+            ->assertSee('Color: Blue')->assertSee('Size: Large');
+    }
+
+    public function test_invalid_or_removed_selected_variants_cannot_be_quoted(): void
+    {
+        $product = $this->product();
+        $product->update(['variants' => [
+            ['label' => 'Color', 'value' => 'Red'],
+            ['label' => 'Size', 'value' => 'Large'],
+        ]]);
+
+        Livewire::test(ProductDetails::class, ['productId' => $product->id])
+            ->set('option', 'Portrait')
+            ->set('selectedVariants.'.bin2hex('Color'), 'Large')
+            ->set('selectedVariants.'.bin2hex('Size'), 'Large')
+            ->call('addToQuote')->assertHasErrors(['selectedVariants']);
+        $this->assertSame([], session('customer_quote_cart', []));
+
+        Livewire::test(ProductDetails::class, ['productId' => $product->id])
+            ->set('option', 'Portrait')
+            ->set('selectedVariants.'.bin2hex('Color'), 'Red')
+            ->set('selectedVariants.'.bin2hex('Size'), 'Large')
+            ->call('addToQuote')->assertHasNoErrors();
+        $product->update(['variants' => [['label' => 'Color', 'value' => 'Blue']]]);
+        config()->set('mail.owner_address', 'owner@example.test');
+
+        Livewire::test(Quote::class)->assertSee('unavailable')
+            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1'])
+            ->call('submit')->assertHasErrors(['cart']);
+        $this->assertDatabaseCount('customer_enquiries', 0);
+    }
+
+    public function test_existing_quote_item_is_unavailable_if_a_required_variant_is_missing(): void
+    {
+        $product = $this->product();
+        $product->update(['variants' => [
+            ['label' => 'Color', 'value' => 'Red'],
+            ['label' => 'Size', 'value' => 'Large'],
+        ]]);
+        session(['customer_quote_cart' => [
+            $product->id => ['id' => $product->id, 'option' => 'Portrait', 'variants' => [
+                ['label' => 'Color', 'value' => 'Red'],
+            ]],
+        ]]);
+        config()->set('mail.owner_address', 'owner@example.test');
+
+        Livewire::test(Quote::class)->assertSee('unavailable')
+            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1'])
+            ->call('submit')->assertHasErrors(['cart']);
+        $this->assertDatabaseCount('customer_enquiries', 0);
     }
 
     public function test_unavailable_quote_items_cannot_be_submitted_and_can_be_removed(): void

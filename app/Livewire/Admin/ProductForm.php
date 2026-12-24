@@ -43,6 +43,8 @@ class ProductForm extends Component
 
     public array $specifications = [['label' => '', 'value' => '']];
 
+    public array $variants = [];
+
     public array $options = [''];
 
     public array $pricing_tiers = [['slab' => '', 'price' => '', 'savings' => '']];
@@ -65,6 +67,18 @@ class ProductForm extends Component
     public function removeSpecification(int $key): void
     {
         unset($this->specifications[$key]);
+    }
+
+    public function addVariant(): void
+    {
+        $this->variants[$this->nextRowId++] = ['label' => '', 'value' => ''];
+    }
+
+    public function removeVariant(int $key): void
+    {
+        unset($this->variants[$key]);
+        $this->resetErrorBag("variants.$key.label");
+        $this->resetErrorBag("variants.$key.value");
     }
 
     public function addOption(): void
@@ -117,17 +131,18 @@ class ProductForm extends Component
         $this->name = $product['name'];
         $this->description = $product['description'];
         $this->specifications = $product['specifications'];
+        $this->variants = $product['variants'];
         $this->options = $product['options'];
         $this->pricing_tiers = $product['pricing_tiers'];
         $this->existingImages = $product['images'];
-        $this->nextRowId = max(count($this->specifications), count($this->options), count($this->pricing_tiers)) + 1;
+        $this->nextRowId = max(count($this->specifications), count($this->variants), count($this->options), count($this->pricing_tiers)) + 1;
     }
 
     public function save(ProductService $service): void
     {
         $result = $service->save($this->editingId, $this->only(
             'category_id', 'subcategory_id', 'sku', 'name', 'description',
-            'specifications', 'options', 'pricing_tiers', 'images', 'removed_image_ids',
+            'specifications', 'variants', 'options', 'pricing_tiers', 'images', 'removed_image_ids',
         ));
         session()->flash('product_message', $result['message']);
         session()->flash('product_warning', $result['warning']);

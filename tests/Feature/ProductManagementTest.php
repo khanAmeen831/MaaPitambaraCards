@@ -136,6 +136,72 @@ class ProductManagementTest extends TestCase
         $this->get(route('admin.products.edit', 99999))->assertNotFound();
     }
 
+    public function test_admin_can_add_edit_and_remove_optional_variants(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('addVariant')
+            ->set('variants.1.label', 'Color')
+            ->set('variants.1.value', 'Red & blue')
+            ->call('addVariant')
+            ->set('variants.2.label', 'Size')
+            ->set('variants.2.value', 'Large')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product = Product::firstOrFail();
+        $this->assertSame([
+            ['label' => 'Color', 'value' => 'Red & blue'],
+            ['label' => 'Size', 'value' => 'Large'],
+        ], $product->variants);
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()->assertSee('Variants')->assertSee('Color')->assertSee('Red & blue')->assertSee('Size')->assertSee('Large');
+        $this->get(route('admin.products.show', $product->id))
+            ->assertOk()->assertSee('Variants')->assertSee('Color')->assertSee('Red & blue');
+
+        Livewire::test(ProductForm::class, ['productId' => $product->id])
+            ->assertSet('variants', [
+                ['label' => 'Color', 'value' => 'Red & blue'],
+                ['label' => 'Size', 'value' => 'Large'],
+            ])
+            ->call('removeVariant', 0)
+            ->call('addVariant')
+            ->set('variants.3.label', 'Finish')
+            ->set('variants.3.value', 'Matte')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame([
+            ['label' => 'Size', 'value' => 'Large'],
+            ['label' => 'Finish', 'value' => 'Matte'],
+        ], $product->refresh()->variants);
+
+        Livewire::test(ProductForm::class, ['productId' => $product->id])
+            ->call('removeVariant', 0)
+            ->call('removeVariant', 1)
+            ->call('save')
+            ->assertHasNoErrors();
+        $this->assertSame([], $product->refresh()->variants);
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()->assertDontSee('product-variants-heading', false);
+    }
+
+    public function test_added_variant_requires_both_label_and_value(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('addVariant')
+            ->call('save')
+            ->assertHasErrors(['variants.1.label', 'variants.1.value'])
+            ->set('variants.1.label', 'Color')
+            ->call('save')
+            ->assertHasErrors(['variants.1.value']);
+
+        $this->assertDatabaseCount('products', 0);
+    }
+
     public function test_product_search_filters_by_sku_and_categories_and_resets_pagination(): void
     {
         for ($index = 1; $index <= 11; $index++) {
