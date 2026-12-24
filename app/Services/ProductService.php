@@ -15,11 +15,11 @@ use Throwable;
 
 class ProductService
 {
-    public function listing(): array
+    public function listing(string $search = ''): array
     {
         $this->authorize();
 
-        return ['products' => app(ProductRepository::class)->paginate()];
+        return ['products' => app(ProductRepository::class)->paginate($search)];
     }
 
     public function form(string $categoryId = ''): array
@@ -31,6 +31,13 @@ class ProductService
             'categories' => $categories->activeMainCategories(),
             'subcategories' => $categories->activeSubcategories(ctype_digit($categoryId) ? (int) $categoryId : null),
         ];
+    }
+
+    public function nextSku(): string
+    {
+        $this->authorize();
+
+        return app(ProductRepository::class)->nextSku();
     }
 
     public function show(int $id): array
@@ -63,6 +70,10 @@ class ProductService
     public function save(?int $id, array $input): array
     {
         $this->authorize();
+        $products = app(ProductRepository::class);
+        if ($id === null && (! is_string($input['sku'] ?? null) || trim($input['sku']) === '')) {
+            $input['sku'] = $products->nextSku();
+        }
         foreach (['sku', 'name'] as $field) {
             if (isset($input[$field]) && is_string($input[$field])) {
                 $input[$field] = trim($input[$field]);
@@ -93,7 +104,6 @@ class ProductService
         ])->validate();
 
         $paths = [];
-        $products = app(ProductRepository::class);
         try {
             foreach ($data['images'] ?? [] as $image) {
                 $path = $image->storePublicly('products', 'public');

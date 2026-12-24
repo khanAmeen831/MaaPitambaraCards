@@ -2,7 +2,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-20 gap-4">
         <a href="{{ route('customer.home') }}" wire:navigate class="flex items-center gap-3">
             <img src="{{ asset('customer/logo.webp') }}" alt="Maa Pitambara Cards logo" class="h-12 sm:h-14 w-auto rounded-full">
-            <span class="leading-tight"><strong class="block font-display text-base sm:text-xl text-brandDark">Maa Pitambara Cards</strong><span class="text-xs text-brandGreen"><b>Corporate Printing &amp; ID Studio</b></span></span>
+            <span class="leading-tight"><strong class="block font-display text-lg sm:text-xl lg:text-2xl text-brandDark">Maa Pitambara Cards</strong><span class="text-sm text-brandGreen"><b>Corporate Printing &amp; ID Studio</b></span></span>
         </a>
         <nav class="hidden lg:flex items-center h-full gap-5 text-sm font-medium" aria-label="Main navigation">
             <a href="{{ route('customer.home') }}" wire:navigate @if (request()->routeIs('customer.home')) aria-current="page" @endif class="{{ request()->routeIs('customer.home') ? 'text-brandOrange font-semibold' : 'text-gray-700 hover:text-brandGreen' }}">Home</a>
@@ -66,7 +66,13 @@
                 <div>
                     <div class="flex items-center justify-between gap-3">
                         <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="font-semibold">{{ $category->name }}</a>
-                        @if ($children->isNotEmpty()) <button type="button" @click="mobileCategory = mobileCategory === {{ $category->id }} ? null : {{ $category->id }}" :aria-expanded="(mobileCategory === {{ $category->id }}).toString()" aria-label="Toggle {{ $category->name }} subcategories" aria-controls="mobile-category-{{ $category->id }}">⌄</button> @endif
+                        @if ($children->isNotEmpty())
+                            <button type="button" @click="mobileCategory = mobileCategory === {{ $category->id }} ? null : {{ $category->id }}" :aria-expanded="(mobileCategory === {{ $category->id }}).toString()" aria-label="Toggle {{ $category->name }} subcategories" aria-controls="mobile-category-{{ $category->id }}" class="mr-4 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-brandGreen shadow-sm transition hover:border-brandGreen hover:bg-brandGreen hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen">
+                                <svg :class="{ 'rotate-180': mobileCategory === {{ $category->id }} }" class="h-5 w-5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                                    <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        @endif
                     </div>
                     @if ($children->isNotEmpty())
                         <div id="mobile-category-{{ $category->id }}" x-cloak x-show="mobileCategory === {{ $category->id }}" class="pl-4 mt-2 grid gap-2 border-l-2 border-brandGreen/30">
@@ -75,10 +81,6 @@
                     @endif
                 </div>
             @endforeach
-            <a href="{{ route('customer.services.id') }}" wire:navigate>ID Cards &amp; Lanyards</a>
-            <a href="{{ route('customer.services.stationery') }}" wire:navigate>Stationery Printing</a>
-            <a href="{{ route('customer.services.promo') }}" wire:navigate>Promotional Gifts</a>
-            <a href="{{ route('customer.catalog') }}" wire:navigate>All Products</a>
         </div>
         @foreach (['about' => 'About Us', 'customers' => 'Our Customers', 'contact' => 'Contact Us', 'career' => 'Career'] as $name => $label)
             <a href="{{ route('customer.'.$name) }}" wire:navigate @if (request()->routeIs('customer.'.$name)) aria-current="page" @endif class="{{ request()->routeIs('customer.'.$name) ? 'text-brandOrange font-semibold' : '' }}">{{ $label }}</a>

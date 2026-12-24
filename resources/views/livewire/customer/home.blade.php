@@ -29,21 +29,23 @@
     <section class="max-w-7xl mx-auto px-4 sm:px-6 -mt-10 relative z-20 mb-4" aria-label="Browse product categories">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             @php($borders = ['border-brandGreen', 'border-brandOrange', 'border-brandLime', 'border-brandDark'])
+            @php($backgrounds = ['bg-brandGreen text-white', 'bg-brandOrange text-white', 'bg-brandDark text-white', 'bg-brandLime text-brandDark'])
+            @php($subtextColors = ['text-white/75', 'text-white/75', 'text-white/75', 'text-brandDark/75'])
             @forelse ($categories as $category)
                 @php($children = $subcategories->get($category->id, collect()))
                 @php($categoryName = strtolower($category->name))
                 @php($icon = str_contains($categoryName, 'card') ? '🪪' : (str_contains($categoryName, 'stationery') ? '📄' : (str_contains($categoryName, 'gift') ? '🎁' : '📦')))
-                <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="bg-white rounded-2xl p-4 sm:p-5 shadow-md hover:shadow-xl border-b-4 {{ $borders[$loop->index % count($borders)] }} flex items-center gap-3 transition">
+                <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="{{ $backgrounds[$loop->index % count($backgrounds)] }} rounded-2xl min-h-32 p-3 sm:min-h-36 sm:p-5 shadow-md hover:shadow-xl border-b-4 {{ $borders[$loop->index % count($borders)] }} flex flex-col items-center justify-center gap-2 text-center transition">
                     <span class="h-12 w-12 rounded-2xl bg-brandSurface flex items-center justify-center text-2xl shrink-0" aria-hidden="true">{{ $icon }}</span>
-                    <span><strong class="block font-display text-sm sm:text-base leading-tight">{{ $category->name }}</strong><span class="text-xs text-gray-500">{{ $children->take(3)->pluck('name')->implode(', ') ?: 'Explore products' }}</span></span>
+                    <span class="min-w-0"><strong class="block font-display text-sm sm:text-base leading-tight">{{ $category->name }}</strong><span class="mt-1 hidden text-xs {{ $subtextColors[$loop->index % count($subtextColors)] }} sm:block">{{ $children->take(3)->pluck('name')->implode(', ') ?: 'Explore products' }}</span></span>
                 </a>
             @empty
                 <p class="text-sm text-gray-500 col-span-full">Categories will appear here when available.</p>
             @endforelse
         </div>
     </section>
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 mt-24 pb-16" aria-labelledby="featured-products-heading">
-        <div class="rounded-3xl bg-white p-5 sm:p-8">
+    <section class="w-full px-4 sm:px-6 mt-24 pb-16" aria-labelledby="featured-products-heading">
+        <div class="rounded-3xl bg-white px-3 py-5 sm:px-4 sm:py-8">
             <div class="flex flex-col lg:flex-row lg:justify-between lg:items-end gap-4 mb-8">
                 <div>
                     <p class="text-xs font-bold text-brandOrange uppercase tracking-widest">Complete printing catalog</p>
@@ -52,10 +54,35 @@
                 </div>
                 <a href="{{ route('customer.catalog') }}" wire:navigate class="text-sm font-bold text-brandGreen whitespace-nowrap">Inspect Product Details &amp; Pricing <span aria-hidden="true">→</span></a>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">@forelse ($products as $product) @include('livewire.customer.partials.product-card', ['featured' => true]) @empty<p class="text-gray-500 col-span-full">Products will appear here when available.</p>@endforelse</div>
+            @foreach ($categories as $category)
+                @php($categoryProducts = $products->get($category->id, collect()))
+                @if ($categoryProducts->isNotEmpty())
+                    <section class="border-t border-gray-100 pt-7 mb-8 last:mb-0" wire:key="featured-category-{{ $category->id }}" aria-labelledby="featured-category-{{ $category->id }}">
+                        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                            <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="group min-w-0 max-w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brandGreen">
+                                <h3 id="featured-category-{{ $category->id }}" class="font-display text-xl font-extrabold leading-tight text-brandOrange underline decoration-brandGreen decoration-2 underline-offset-8 transition-colors duration-300 group-hover:text-brandGreen group-hover:decoration-brandOrange sm:text-2xl">
+                                    {{ $category->name }}
+                                </h3>
+                            </a>
+                            <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brandGreen/20 bg-white px-3 py-2 text-xs font-bold text-brandGreen transition duration-300 hover:border-brandGreen hover:bg-brandGreen hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen sm:px-4 sm:text-sm">
+                                View all
+                                <span class="transition-transform duration-300 motion-safe:group-hover:translate-x-1" aria-hidden="true">→</span>
+                            </a>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+                            @foreach ($categoryProducts as $product)
+                                @include('livewire.customer.partials.product-card', ['featured' => true])
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+            @endforeach
+            @if ($products->isEmpty())
+                <p class="text-gray-500">Products will appear here when available.</p>
+            @endif
         </div>
     </section>
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16" aria-labelledby="why-choose-us-heading">
+    <section class="w-full px-4 sm:px-6 pb-16" aria-labelledby="why-choose-us-heading">
         <div class="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-sm">
             <div class="text-center">
                 <p class="text-xs font-bold uppercase tracking-widest text-brandGreen">{{ $whyChooseUsSection->label }}</p>
@@ -66,20 +93,20 @@
                     <div class="rounded-2xl bg-brandSurface p-6" wire:key="why-choose-us-{{ $card->id }}">
                         <span class="text-3xl" aria-hidden="true">{{ $card->emoji }}</span>
                         <h3 class="font-display font-bold text-lg mt-4">{{ $card->heading }}</h3>
-                        <p class="text-sm text-gray-600 mt-2">{{ $card->description }}</p>
+                        <p class="text-sm text-gray-600 mt-2 text-justify">{{ $card->description }}</p>
                     </div>
                 @endforeach
             </div>
         </div>
     </section>
     @if ($testimonials->isNotEmpty())
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-16" aria-labelledby="testimonials-heading" aria-roledescription="carousel" x-data="customerTestimonials({{ count($testimonials) }})">
+    <section class="w-full px-4 sm:px-6 pb-16" aria-labelledby="testimonials-heading" aria-roledescription="carousel" x-data="customerTestimonials({{ count($testimonials) }})">
         <div class="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-sm grid lg:grid-cols-3 gap-8 lg:gap-12 items-center">
             <div>
                 <p class="text-xs font-bold uppercase tracking-widest text-brandGreen">{{ $testimonialSection->label }}</p>
                 <h2 id="testimonials-heading" class="font-display font-extrabold text-3xl mt-2">{{ $testimonialSection->heading }}</h2>
                 @if ($testimonialSection->description !== '')
-                    <p class="text-sm text-gray-600 mt-4">{{ $testimonialSection->description }}</p>
+                    <p class="text-sm text-gray-600 mt-4 text-justify">{{ $testimonialSection->description }}</p>
                 @endif
             </div>
             <div class="lg:col-span-2">

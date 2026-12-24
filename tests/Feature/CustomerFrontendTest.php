@@ -6,6 +6,8 @@ use App\Livewire\Customer\Career;
 use App\Livewire\Customer\Contact;
 use App\Livewire\Customer\ProductDetails;
 use App\Livewire\Customer\Quote;
+use App\Mail\CustomerEnquirySubmitted;
+use App\Models\CareerOpening;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Slider;
@@ -13,6 +15,7 @@ use App\Services\Customer\CatalogService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -43,7 +46,12 @@ class CustomerFrontendTest extends TestCase
         Slider::create(['category_id' => $product->category_id, 'label' => 'New', 'heading' => 'Our cards', 'sub_heading' => 'Printed for you', 'button_text' => 'Explore', 'image_path' => 'sliders/card.jpg']);
         $this->get(route('customer.home'))->assertOk()->assertSee('Our cards')->assertSee('Custom card')
             ->assertSee('src="/storage/sliders/card.jpg"', false)->assertSee('src="/storage/products/card.jpg"', false);
-        $this->get(route('customer.categories.show', $product->category_id))->assertOk()->assertSee('Custom card');
+        $this->get(route('customer.categories.show', $product->category_id))
+            ->assertOk()
+            ->assertSee('Custom card')
+            ->assertSee('SKU: CARD-1', false)
+            ->assertDontSee('Printed card')
+            ->assertSee('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6', false);
         $this->get(route('customer.products.show', $product->id))->assertOk()->assertSee('Material')->assertSee('Portrait')->assertSee('Bulk')
             ->assertSee('src="/storage/products/card.jpg"', false);
         foreach (['about', 'customers', 'services.id', 'services.stationery', 'services.promo', 'contact', 'career', 'quote', 'catalog'] as $name) {
@@ -79,6 +87,26 @@ class CustomerFrontendTest extends TestCase
         $this->get(route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]))->assertNotFound();
     }
 
+    public function test_footer_lists_active_main_categories_with_links_to_category_pages(): void
+    {
+        $category = Category::create(['name' => 'Cards', 'is_active' => true]);
+        $subcategory = Category::create(['name' => 'Business Cards', 'parent_id' => $category->id, 'is_active' => true]);
+        $inactiveCategory = Category::create(['name' => 'Inactive', 'is_active' => false]);
+        $deletedCategory = Category::create(['name' => 'Deleted', 'is_active' => true]);
+        $deletedCategory->delete();
+
+        $this->get(route('customer.about'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Categories</h2>',
+                'href="'.route('customer.categories.show', $category->id).'"',
+                '>Cards</a>',
+            ], false)
+            ->assertDontSee('href="'.route('customer.categories.show', $subcategory->id).'"', false)
+            ->assertDontSee('href="'.route('customer.categories.show', $inactiveCategory->id).'"', false)
+            ->assertDontSee('href="'.route('customer.categories.show', $deletedCategory->id).'"', false);
+    }
+
     public function test_product_without_images_shows_a_placeholder_instead_of_an_image_viewer(): void
     {
         $product = $this->product();
@@ -96,6 +124,7 @@ class CustomerFrontendTest extends TestCase
         $otherSubcategory = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
         $related = $product->replicate()->fill([
             'sku' => 'RELATED', 'name' => 'Related accessory', 'subcategory_id' => $otherSubcategory->id,
+            'description' => 'Related product details should not appear in the card.',
             'pricing_tiers' => [['slab' => '100+', 'price' => '0', 'savings' => 'Bulk']],
         ]);
         $related->save();
@@ -117,11 +146,15 @@ class CustomerFrontendTest extends TestCase
 
         $this->get(route('customer.products.show', $product->id))
             ->assertOk()
+            ->assertSee('w-full px-4 py-8 sm:px-6 sm:py-12', false)
             ->assertSee('Explore Other Products')
             ->assertSee('Related accessory')
+            ->assertSee('SKU: RELATED', false)
+            ->assertDontSee('Related product details should not appear in the card.')
+            ->assertSee('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6', false)
             ->assertSee(route('customer.products.show', $related->id))
             ->assertSee('src="/storage/products/related.jpg"', false)
-            ->assertSee('Price for 100+')
+            ->assertSee('100+')
             ->assertDontSee(route('customer.products.show', $product->id))
             ->assertDontSee('Unrelated gift')
             ->assertDontSee('Hidden accessory')
@@ -152,11 +185,13 @@ class CustomerFrontendTest extends TestCase
         $this->assertCount(4, $visibleProducts);
     }
 
-    public function test_home_shows_up_to_two_visible_products_per_category(): void
+    public function test_home_shows_up_to_six_visible_products_per_category(): void
     {
         $product = $this->product();
-        for ($i = 2; $i <= 5; $i++) {
-            $product->replicate()->fill(['sku' => "CARD-$i", 'name' => "Card $i"])->save();
+        for ($i = 2; $i <= 8; $i++) {
+            $replicatedProduct = $product->replicate()->fill(['sku' => "CARD-$i", 'name' => "Card $i"]);
+            $replicatedProduct->save();
+            $replicatedProduct->images()->create(['path' => 'products/card.jpg']);
         }
 
         $otherCategory = Category::create(['name' => 'Gifts', 'is_active' => true]);
@@ -175,7 +210,7 @@ class CustomerFrontendTest extends TestCase
                 'sku' => "BOOK-$i", 'name' => "Notebook $i",
             ])->save();
         }
-        Category::create(['name' => 'Empty', 'is_active' => true]);
+        $emptyCategory = Category::create(['name' => 'Empty', 'is_active' => true]);
 
         $hiddenSubcategory = Category::create(['name' => 'Hidden', 'parent_id' => $otherCategory->id, 'is_active' => false]);
         $product->replicate()->fill([
@@ -191,22 +226,33 @@ class CustomerFrontendTest extends TestCase
 
         $products = app(CatalogService::class)->home()['products'];
 
-        $this->assertCount(5, $products);
-        $this->assertCount(2, $products->where('category_id', $product->category_id));
-        $this->assertSame([$singleProduct->id], $products->where('category_id', $otherCategory->id)->pluck('id')->values()->all());
-        $this->assertCount(2, $products->where('category_id', $stationery->id));
+        $this->assertCount(3, $products);
+        $this->assertCount(6, $products->get($product->category_id));
+        $this->assertSame([$singleProduct->id], $products->get($otherCategory->id)->pluck('id')->values()->all());
+        $this->assertCount(2, $products->get($stationery->id));
         $response = $this->get(route('customer.home'))->assertOk()->assertSee('Only gift')
             ->assertSee('Notebook 1')->assertSee('Notebook 2')
+            ->assertSee('SKU: CARD-', false)
+            ->assertSee('h-full w-full object-cover', false)
+            ->assertDontSee('Printed card')
+            ->assertSee('aria-labelledby="featured-category-'.$product->category_id.'"', false)
+            ->assertSee('aria-labelledby="featured-category-'.$otherCategory->id.'"', false)
+            ->assertSee('aria-labelledby="featured-category-'.$stationery->id.'"', false)
+            ->assertDontSee('aria-labelledby="featured-category-'.$emptyCategory->id.'"', false)
+            ->assertSee('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6', false)
             ->assertDontSee('Hidden product')->assertDontSee('Inactive product');
         $cardLinks = Product::where('category_id', $product->category_id)->get()->filter(
             fn (Product $card) => str_contains($response->getContent(), 'href="'.route('customer.products.show', $card->id).'"')
         );
-        $this->assertCount(2, $cardLinks);
+        $this->assertCount(6, $cardLinks);
     }
 
     public function test_quote_cart_validates_options_and_saves_product_snapshots(): void
     {
         $product = $this->product();
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
         Livewire::test(ProductDetails::class, ['productId' => $product->id])
             ->set('option', 'Invalid')->call('addToQuote')->assertHasErrors(['option'])
             ->set('option', 'Portrait')->call('addToQuote')->assertHasNoErrors();
@@ -221,11 +267,19 @@ class CustomerFrontendTest extends TestCase
         $this->assertSame('Custom card', $details['items'][0]['name']);
         $this->assertSame('Portrait', $details['items'][0]['option']);
         $this->assertSame([], session('customer_quote_cart', []));
+
+        Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
+            && $mail->forOwner && $mail->hasTo('owner@example.test'));
+        Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
+            && ! $mail->forOwner && $mail->hasTo('test@example.test'));
     }
 
     public function test_unavailable_quote_items_cannot_be_submitted_and_can_be_removed(): void
     {
         $product = $this->product();
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
         Livewire::test(ProductDetails::class, ['productId' => $product->id])
             ->set('option', 'Portrait')->call('addToQuote');
         $product->delete();
@@ -241,9 +295,13 @@ class CustomerFrontendTest extends TestCase
     {
         Storage::fake('local');
         Storage::fake('public');
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
         Livewire::test(Contact::class)->call('submit')->assertHasErrors(['name', 'phone', 'email', 'message'])
             ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'message' => 'Hello'])
             ->call('submit')->assertHasNoErrors();
+        CareerOpening::factory()->create(['title' => 'Senior Graphic Designer']);
         Livewire::test(Career::class)
             ->call('apply', 'Senior Graphic Designer')
             ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test'])
@@ -253,5 +311,76 @@ class CustomerFrontendTest extends TestCase
         $enquiry = DB::table('customer_enquiries')->where('type', 'career')->first();
         Storage::disk('local')->assertExists($enquiry->attachment_path);
         Storage::disk('public')->assertMissing($enquiry->attachment_path);
+
+        Mail::assertSent(CustomerEnquirySubmitted::class, 2);
+    }
+
+    public function test_enquiry_emails_render_contact_and_quote_details_safely(): void
+    {
+        $contactEmail = new CustomerEnquirySubmitted('contact', [
+            'name' => 'Test Customer',
+            'email' => 'test@example.test',
+            'phone' => '1234567890',
+            'message' => '<script>alert(1)</script>',
+        ], false);
+        $quoteEmail = new CustomerEnquirySubmitted('quote', [
+            'name' => 'Quote Customer',
+            'email' => 'quote@example.test',
+            'phone' => '1234567890',
+            'company' => 'Example Company',
+            'category_name' => 'Cards',
+            'quantity' => 100,
+            'message' => 'Double sided',
+            'items' => [['name' => 'Custom card', 'option' => 'Portrait']],
+        ], true);
+        $customerQuoteEmail = new CustomerEnquirySubmitted('quote', [
+            'name' => 'Quote Customer',
+            'email' => 'quote@example.test',
+            'phone' => '1234567890',
+            'company' => 'Example Company',
+            'category_name' => 'Cards',
+            'quantity' => 100,
+            'message' => 'Double sided',
+            'items' => [['name' => 'Custom card', 'option' => 'Portrait']],
+        ], false);
+        $ownerContactEmail = new CustomerEnquirySubmitted('contact', [
+            'name' => 'Test Customer',
+            'email' => 'test@example.test',
+            'phone' => '1234567890',
+            'message' => '<script>alert(1)</script>',
+        ], true);
+
+        $this->assertTrue(str_starts_with($contactEmail->envelope()->subject, 'We received your contact enquiry at '));
+        $contactHtml = $contactEmail->render();
+        $this->assertTrue(str_contains($contactHtml, 'src="data:image/'));
+        $appUrlPosition = strpos($contactHtml, 'href="'.config('app.url').'"');
+        $logoPosition = strpos($contactHtml, 'src="data:image/');
+        $this->assertTrue($appUrlPosition !== false && $logoPosition !== false && $appUrlPosition < $logoPosition);
+        $this->assertFalse(str_contains($contactHtml, 'Test Customer'));
+        $this->assertFalse(str_contains($contactHtml, 'test@example.test'));
+        $this->assertFalse(str_contains($contactHtml, '1234567890'));
+        $this->assertFalse(str_contains($contactHtml, 'alert(1)'));
+        $this->assertFalse(str_contains($contactHtml, 'MAA PITAMBARA CARDS'));
+        $this->assertFalse(str_contains($contactHtml, '<script>alert(1)</script>'));
+
+        $ownerContactHtml = $ownerContactEmail->render();
+        $this->assertTrue(str_contains($ownerContactHtml, 'Test Customer'));
+        $this->assertTrue(str_contains($ownerContactHtml, 'test@example.test'));
+        $this->assertTrue(str_contains($ownerContactHtml, '1234567890'));
+        $this->assertTrue(str_contains($ownerContactHtml, 'alert(1)'));
+        $this->assertFalse(str_contains($ownerContactHtml, '<script>alert(1)</script>'));
+
+        $this->assertTrue(str_starts_with($quoteEmail->envelope()->subject, 'New quote request at '));
+        $quoteEmail->assertSeeInHtml('Example Company');
+        $quoteEmail->assertSeeInHtml('Custom card');
+
+        $customerQuoteHtml = $customerQuoteEmail->render();
+        $this->assertFalse(str_contains($customerQuoteHtml, 'Quote Customer'));
+        $this->assertFalse(str_contains($customerQuoteHtml, 'quote@example.test'));
+        $this->assertFalse(str_contains($customerQuoteHtml, '1234567890'));
+        $this->assertFalse(str_contains($customerQuoteHtml, 'Example Company'));
+        $this->assertFalse(str_contains($customerQuoteHtml, 'Double sided'));
+        $this->assertTrue(str_contains($customerQuoteHtml, 'Cards'));
+        $this->assertTrue(str_contains($customerQuoteHtml, 'Custom card'));
     }
 }

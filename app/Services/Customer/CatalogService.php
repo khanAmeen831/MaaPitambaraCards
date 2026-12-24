@@ -19,7 +19,7 @@ class CatalogService
             'sliders' => $catalog->sliders(),
             'categories' => $categories,
             'subcategories' => $catalog->subcategories()->groupBy('parent_id'),
-            'products' => $catalog->featuredProducts($categories),
+            'products' => $catalog->featuredProducts($categories)->groupBy('category_id'),
             'whyChooseUsSection' => app(WhyChooseUsRepository::class)->section(),
             'whyChooseUsCards' => app(WhyChooseUsRepository::class)->cards(),
             'testimonialSection' => app(TestimonialRepository::class)->section(),

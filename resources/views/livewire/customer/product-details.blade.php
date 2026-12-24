@@ -1,9 +1,9 @@
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+<div class="w-full px-4 py-8 sm:px-6 sm:py-12">
     <a href="{{ route('customer.categories.show', $product->category_id) }}" wire:navigate class="text-sm font-bold text-brandGreen">← {{ $product->category->name }}</a>
 
     <div class="mt-6 rounded-3xl bg-white p-5 sm:p-8">
         <div class="grid gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-12">
-            <div x-data="{ image: 0 }">
+            <div class="min-w-0" x-data="{ image: 0 }">
                 @if ($product->images->isNotEmpty())
                     <button type="button" @click="$refs.imageDialog.showModal()" aria-label="View full image of {{ $product->name }}" class="group relative block aspect-square w-full overflow-hidden rounded-3xl bg-brandSurface shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen">
                         @foreach ($product->images as $image)
@@ -34,13 +34,13 @@
                 @endif
             </div>
 
-            <div>
+            <div class="min-w-0">
                 <div class="flex flex-wrap gap-2 text-xs font-bold">
                     <span class="rounded-full bg-green-50 px-3 py-1 text-brandGreen">{{ $product->subcategory->name }}</span>
                     <span class="rounded-full bg-gray-100 px-3 py-1 text-gray-500">SKU: {{ $product->sku }}</span>
                 </div>
-                <h1 class="mt-4 font-display text-3xl font-extrabold tracking-tight text-brandDark sm:text-4xl lg:text-5xl">{{ $product->name }}</h1>
-                <p class="mt-3 whitespace-pre-line leading-relaxed text-gray-600">{{ $product->description }}</p>
+                <h1 class="mt-4 break-words font-display text-3xl font-extrabold tracking-tight text-brandDark sm:text-4xl lg:text-5xl">{{ $product->name }}</h1>
+                <p class="mt-3 whitespace-pre-line break-words leading-relaxed text-gray-600 text-justify">{{ $product->description }}</p>
 
                 @if (count($product->specifications))
                     <dl class="mt-6 grid gap-3 sm:grid-cols-2">
@@ -96,29 +96,11 @@
     </div>
 
     @if ($relatedProducts->isNotEmpty())
-        <section class="mt-12 rounded-3xl bg-white p-5 sm:p-8" aria-labelledby="related-products-heading">
+        <section class="mt-12 rounded-3xl bg-white px-3 py-5 sm:px-4 sm:py-8" aria-labelledby="related-products-heading">
             <h2 id="related-products-heading" class="font-display text-2xl font-bold text-brandDark">Explore Other Products</h2>
-            <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
                 @foreach ($relatedProducts as $relatedProduct)
-                    <div wire:key="related-product-{{ $relatedProduct->id }}" class="flex">
-                        <a href="{{ route('customer.products.show', $relatedProduct->id) }}" wire:navigate class="product-card-lift group flex w-full flex-col overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm transition duration-300 hover:shadow-xl">
-                            @if ($relatedProduct->images->isNotEmpty())
-                                <div class="relative h-52 overflow-hidden">
-                                    <img src="{{ '/storage/'.$relatedProduct->images->first()->path }}" alt="{{ $relatedProduct->name }}" loading="lazy" class="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105">
-                                </div>
-                            @else
-                                <div class="flex h-52 items-center justify-center bg-brandSurface text-gray-500">Image unavailable</div>
-                            @endif
-                            <div class="flex flex-1 flex-col p-5">
-                                <p class="text-xs font-semibold uppercase text-brandGreen">{{ $relatedProduct->subcategory->name }}</p>
-                                <h3 class="mt-2 font-display text-lg font-bold text-brandDark group-hover:text-brandOrange">{{ $relatedProduct->name }}</h3>
-                                <p class="mt-2 text-sm text-gray-600">{{ \Illuminate\Support\Str::limit($relatedProduct->description, 110) }}</p>
-                                <div class="mt-auto flex items-end justify-between gap-3 border-t border-gray-100 pt-4">
-                                    <span class="ml-auto rounded-full bg-brandSurface px-3 py-2 text-xs font-bold text-brandDark group-hover:text-brandGreen">View details →</span>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
+                    @include('livewire.customer.partials.product-card', ['product' => $relatedProduct, 'featured' => true])
                 @endforeach
             </div>
         </section>

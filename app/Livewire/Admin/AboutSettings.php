@@ -15,7 +15,12 @@ class AboutSettings extends Component
 
     public array $content = [];
 
+    public $storyImage = null;
+
     public $image = null;
+
+    #[Locked]
+    public ?string $currentStoryImage = null;
 
     #[Locked]
     public ?string $currentImage = null;
@@ -31,16 +36,18 @@ class AboutSettings extends Component
     {
         $page = $service->edit();
         $this->content = $page['content'];
+        $this->currentStoryImage = $page['story_image_path'];
         $this->currentImage = $page['image_path'];
     }
 
     public function save(AboutPageService $service): void
     {
         $this->reset('message', 'warning');
-        $result = $service->save($this->only('content', 'image'));
+        $result = $service->save($this->only('content', 'storyImage', 'image'));
         $page = $service->edit();
+        $this->currentStoryImage = $page['story_image_path'];
         $this->currentImage = $page['image_path'];
-        $this->reset('image');
+        $this->reset('storyImage', 'image');
         $this->imageInputKey++;
         $this->message = $result['message'];
         $this->warning = $result['warning'];

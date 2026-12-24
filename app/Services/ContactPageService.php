@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Repositories\ContactPageRepository;
+use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -37,7 +38,16 @@ class ContactPageService
             'content.submit_label' => ['required', 'string', 'max:100'],
             'content.map_heading' => ['required', 'string', 'max:255'],
             'content.map_description' => ['required', 'string', 'max:1000'],
-            'content.map_query' => ['required', 'string', 'max:255'],
+            'content.map_query' => [
+                'required',
+                'string',
+                'max:2048',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && str_contains($value, '://') && ! $this->isGoogleMapsEmbedUrl($value)) {
+                        $fail('Enter a location or a valid Google Maps embed URL.');
+                    }
+                },
+            ],
             'content.reach_heading' => ['required', 'string', 'max:100'],
             'content.address' => ['required', 'string', 'max:255'],
             'content.phone' => ['required', 'string', 'max:30', 'regex:/^(?=(?:\D*\d){6})\+?[0-9][0-9 ()-]{5,29}$/'],
@@ -47,6 +57,26 @@ class ContactPageService
 
         app(ContactPageRepository::class)->get();
         app(ContactPageRepository::class)->update($data['content']);
+    }
+
+    public function mapUrl(string $mapQuery): string
+    {
+        if ($this->isGoogleMapsEmbedUrl($mapQuery)) {
+            return $mapQuery;
+        }
+
+        return 'https://maps.google.com/maps?q='.rawurlencode($mapQuery).'&output=embed';
+    }
+
+    private function isGoogleMapsEmbedUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+
+        return is_array($parts)
+            && ($parts['scheme'] ?? null) === 'https'
+            && strtolower($parts['host'] ?? '') === 'www.google.com'
+            && ($parts['path'] ?? null) === '/maps/embed'
+            && str_starts_with($parts['query'] ?? '', 'pb=');
     }
 
     private function authorize(): void

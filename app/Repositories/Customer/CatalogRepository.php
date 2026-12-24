@@ -53,7 +53,7 @@ class CatalogRepository
     {
         $categories->load(['products' => function (HasMany $query): void {
             $this->constrainVisibleProducts($query);
-            $query->with(['category', 'subcategory', 'images'])->inRandomOrder()->limit(2);
+            $query->with(['category', 'subcategory', 'images'])->inRandomOrder()->limit(6);
         }]);
 
         return $categories->flatMap(fn (Category $category) => $category->products)->shuffle();

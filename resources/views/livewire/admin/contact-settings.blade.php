@@ -47,7 +47,7 @@
             <section class="card" wire:key="contact-section-{{ $loop->index }}">
                 <h2>{{ $section }}</h2>
                 @if ($section === 'Map')
-                    <p class="muted">Enter a location for the map and update the description to match its accuracy.</p>
+                    <p class="muted">Enter a location or address, or paste a Google Maps embed URL. Update the description to match the map.</p>
                 @endif
                 <div class="slider-fields">
                     @foreach ($fields as $field => $definition)
@@ -56,7 +56,7 @@
                             @if (($definition[2] ?? '') === 'textarea')
                                 <textarea id="{{ $field }}" wire:model="content.{{ $field }}" rows="3" maxlength="{{ $definition[1] }}" required></textarea>
                             @else
-                                <input id="{{ $field }}" type="{{ $definition[2] ?? 'text' }}" wire:model="content.{{ $field }}" maxlength="{{ $definition[1] }}" required>
+                                <input id="{{ $field }}" type="{{ $definition[2] ?? 'text' }}" wire:model="content.{{ $field }}" maxlength="{{ $field === 'map_query' ? 2048 : $definition[1] }}" required>
                             @endif
                             @error('content.'.$field) <p class="error" role="alert">{{ $message }}</p> @enderror
                         </div>

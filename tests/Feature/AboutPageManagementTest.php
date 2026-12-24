@@ -55,25 +55,41 @@ class AboutPageManagementTest extends TestCase
             ->set('content.highlights.0', 'Designed locally')
             ->set('content.image_alt', 'Our team')
             ->set('content.image_caption', 'Made for you.')
+            ->set('storyImage', $this->image('story-first.png'))
             ->set('image', $this->image('first.png'))
             ->call('save')->assertHasNoErrors()->assertSee('About page updated.');
 
+        $firstStory = DB::table('about_page')->value('story_image_path');
         $first = DB::table('about_page')->value('image_path');
+        Storage::disk('public')->assertExists($firstStory);
         Storage::disk('public')->assertExists($first);
         $this->get(route('customer.about'))->assertOk()->assertSee('Our history')->assertSee('A new story')
             ->assertSee('&lt;script&gt;unsafe&lt;/script&gt;', false)->assertDontSee('<script>unsafe</script>', false)
             ->assertSee('25+')->assertSee('Years serving you')->assertSee('Our promise')->assertSee('Made with care.')
             ->assertSee('Designed locally')->assertSee('Our team')->assertSee('Made for you.')
-            ->assertSee('storage/'.$first);
+            ->assertSee('storage/'.$firstStory)->assertSee('storage/'.$first);
 
         Livewire::test(AboutSettings::class)
             ->set('image', $this->image('second.png'))
             ->call('save')->assertHasNoErrors();
+        $this->assertSame($firstStory, DB::table('about_page')->value('story_image_path'));
         $second = DB::table('about_page')->value('image_path');
         $this->assertNotSame($first, $second);
         Storage::disk('public')->assertMissing($first);
         Storage::disk('public')->assertExists($second);
-        $this->get(route('customer.about'))->assertSee('storage/'.$second)->assertSee('A new story');
+        Storage::disk('public')->assertExists($firstStory);
+
+        Livewire::test(AboutSettings::class)
+            ->set('storyImage', $this->image('story-second.png'))
+            ->call('save')->assertHasNoErrors();
+        $secondStory = DB::table('about_page')->value('story_image_path');
+        $this->assertNotSame($firstStory, $secondStory);
+        $this->assertSame($second, DB::table('about_page')->value('image_path'));
+        Storage::disk('public')->assertMissing($firstStory);
+        Storage::disk('public')->assertExists($secondStory);
+        Storage::disk('public')->assertExists($second);
+        $this->get(route('customer.about'))->assertSee('storage/'.$secondStory)->assertSee('storage/'.$second)->assertSee('A new story');
+        $this->get(route('customer.contact'))->assertOk()->assertSee('Made with care.');
     }
 
     public function test_invalid_content_and_images_are_not_saved(): void
@@ -84,10 +100,12 @@ class AboutPageManagementTest extends TestCase
             ->set('content.story_heading', '')
             ->set('content.stats.0.value', '')
             ->set('content.highlights.1', '')
+            ->set('storyImage', UploadedFile::fake()->createWithContent('invalid-story.txt', 'not an image'))
             ->set('image', UploadedFile::fake()->createWithContent('invalid.txt', 'not an image'))
-            ->call('save')->assertHasErrors(['content.story_heading', 'content.stats.0.value', 'content.highlights.1', 'image']);
+            ->call('save')->assertHasErrors(['content.story_heading', 'content.stats.0.value', 'content.highlights.1', 'storyImage', 'image']);
 
         $this->get(route('customer.about'))->assertSee('Weaving the Creativity...')->assertSee('10+');
+        $this->assertNull(DB::table('about_page')->value('story_image_path'));
         $this->assertNull(DB::table('about_page')->value('image_path'));
     }
 

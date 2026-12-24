@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Customer;
 
+use App\Repositories\CareerOpeningRepository;
 use App\Services\Customer\EnquiryService;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -31,6 +33,7 @@ class Career extends Component
         $this->position = $position;
         $this->notice = '';
         $this->resetValidation();
+        $this->dispatch('career-application-form-opened');
     }
 
     public function submit(): void
@@ -41,8 +44,10 @@ class Career extends Component
         $this->notice = $result['message'];
     }
 
-    public function render()
+    public function render(): View
     {
-        return view('livewire.customer.career');
+        return view('livewire.customer.career', [
+            'openings' => app(CareerOpeningRepository::class)->publicOpenings(),
+        ]);
     }
 }

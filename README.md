@@ -57,6 +57,18 @@ are deleted after a successful edit. If a category or subcategory becomes
 unavailable, select an active replacement when editing the product. Add and
 edit products on their dedicated pages, accessible from the product list.
 
+The **Our Customers** page under Settings manages the client cards displayed
+at `/customers`. Client images may be JPG, PNG or WebP up to 5 MB and are
+stored on the public disk; run `php artisan storage:link` to serve them. To add
+the supplied illustrative sample cards for a local preview, run
+`php artisan db:seed --class=ClientSeeder`. The seeder only adds samples when
+the clients table is empty; replace them with verified customer information
+before publishing.
+
+The **Careers** page under Settings manages the role labels, job titles and
+descriptions displayed at `/careers`. Applicants can apply only for currently
+listed openings; removing a role also prevents new applications for it.
+
 ## Customer frontend
 
 The customer Livewire site is available at `/`; its routes are in
@@ -79,10 +91,11 @@ Both are limited to 5 MB. Quote items are kept in the visitor's session and
 saved as snapshots with the request. Unavailable items must be removed before
 submitting.
 
-The supplied service examples, prices, quantities, customer profiles, business
-figures and career roles are illustrative; replace them with verified content
-before publishing. As in the supplied prototype, the customer pages load
-Tailwind CSS from its CDN and require an internet connection for styling.
+The supplied service examples, prices, quantities, customer profiles and
+business figures are illustrative; replace them with verified content before
+publishing. Career openings are managed from the admin Settings menu. As in the
+supplied prototype, the customer pages load Tailwind CSS from its CDN and
+require an internet connection for styling.
 
 ## About Laravel
 

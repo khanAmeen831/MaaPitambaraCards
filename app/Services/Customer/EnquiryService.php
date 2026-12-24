@@ -2,9 +2,12 @@
 
 namespace App\Services\Customer;
 
+use App\Mail\CustomerEnquirySubmitted;
 use App\Repositories\Customer\CatalogRepository;
 use App\Repositories\Customer\EnquiryRepository;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -24,7 +27,13 @@ class EnquiryService
         $extra = match ($type) {
             'contact' => ['message' => ['required', 'string', 'max:10000']],
             'career' => [
-                'position' => ['required', Rule::in(['Senior Graphic Designer', 'Printing Press Operator (Sublimation & UV)', 'B2B Sales & Account Executive'])],
+                'position' => [
+                    'required',
+                    'string',
+                    'max:255',
+                    Rule::exists('career_openings', 'title')
+                        ->where(fn (Builder $query) => $query->where('is_active', true)),
+                ],
                 'experience' => ['nullable', 'string', 'max:10000'],
                 'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
             ],
@@ -38,6 +47,14 @@ class EnquiryService
             default => throw new \InvalidArgumentException('Unsupported enquiry type.'),
         };
         $data = Validator::make($input, $rules + $extra)->validate();
+        $ownerEmail = null;
+        if (in_array($type, ['contact', 'quote'], true)) {
+            $ownerEmail = config('mail.owner_address');
+            if (! is_string($ownerEmail) || filter_var($ownerEmail, FILTER_VALIDATE_EMAIL) === false) {
+                throw new RuntimeException('Set MAIL_OWNER_ADDRESS to a valid email address to receive customer enquiries.');
+            }
+        }
+
         if ($type === 'quote') {
             $category = app(CatalogRepository::class)->categories()->firstWhere('id', (int) $data['category_id']);
             if (! $category) {
@@ -79,6 +96,10 @@ class EnquiryService
         }
         if ($type === 'quote') {
             session()->forget('customer_quote_cart');
+        }
+        if ($ownerEmail !== null) {
+            Mail::to($ownerEmail)->send(new CustomerEnquirySubmitted($type, $data, true));
+            Mail::to($data['email'])->send(new CustomerEnquirySubmitted($type, $data, false));
         }
 
         return ['message' => 'Thank you. Your submission has been saved.'];
