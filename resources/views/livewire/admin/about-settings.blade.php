@@ -80,8 +80,8 @@
 
         <section class="card">
             <h2>Image and caption</h2>
-            <div class="current-image">
-                <img src="{{ $currentImage ? asset('storage/'.$currentImage) : asset('customer/logo.webp') }}" alt="Current About page image">
+            <div>
+                <img src="{{ $currentImage ? asset('storage/'.$currentImage) : asset('customer/logo.webp') }}" alt="Current About page image" width="150">
             </div>
             <div class="field">
                 <label for="about-image">Replace image (maximum 5 MB)</label>
