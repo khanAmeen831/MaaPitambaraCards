@@ -134,7 +134,7 @@
         .slider-help { margin-top: 7px; font-size: 11px; }
         .slider-thumbnail { display: block; width: 106px; height: 60px; border-radius: 7px; object-fit: cover; background: #f1ece9; }
         .current-image { margin-top: 10px; }
-        .current-image img { width: min(100%, 240px); height: 110px; object-fit: cover; border-radius: 8px; }
+        .current-image img { width: min(100%, 240px); height: 110px; border-radius: 8px; }
         .slider-preview { position: relative; overflow: hidden; min-height: 300px; display: flex; align-items: end; border-radius: 12px; background: #29212c; color: #fff; }
         .slider-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
         .slider-preview::after { position: absolute; inset: 0; background: linear-gradient(90deg, #20191ee8, #20191e66); content: ''; }

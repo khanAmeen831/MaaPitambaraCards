@@ -23,7 +23,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
             <div>
                 <img src="{{ asset('customer/logo.webp') }}" alt="Maa Pitambara Cards logo" class="h-16 w-16 rounded-full object-cover">
-                <p class="text-sm text-white/75 mt-5 max-w-xs">Maa Pitambara Cards delivers premium ID cards, lanyards, stationery, medals, keyrings, and custom mug printing with precision and speed.</p>
+                <p class="text-sm text-white/75 mt-5 max-w-xs text-justify">{{ $footerMissionDescription }}</p>
             </div>
             <div>
                 <h2 class="font-bold text-brandLime mb-5">Quick Links</h2>

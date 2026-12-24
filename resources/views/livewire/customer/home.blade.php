@@ -58,9 +58,16 @@
                 @php($categoryProducts = $products->get($category->id, collect()))
                 @if ($categoryProducts->isNotEmpty())
                     <section class="border-t border-gray-100 pt-7 mb-8 last:mb-0" wire:key="featured-category-{{ $category->id }}" aria-labelledby="featured-category-{{ $category->id }}">
-                        <div class="flex items-center justify-between gap-4 mb-5">
-                            <h3 id="featured-category-{{ $category->id }}" class="font-display font-bold text-xl sm:text-2xl">{{ $category->name }}</h3>
-                            <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="shrink-0 text-sm font-bold text-brandGreen">View all <span aria-hidden="true">→</span></a>
+                        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                            <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="group min-w-0 max-w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brandGreen">
+                                <h3 id="featured-category-{{ $category->id }}" class="font-display text-xl font-extrabold leading-tight text-brandOrange underline decoration-brandGreen decoration-2 underline-offset-8 transition-colors duration-300 group-hover:text-brandGreen group-hover:decoration-brandOrange sm:text-2xl">
+                                    {{ $category->name }}
+                                </h3>
+                            </a>
+                            <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brandGreen/20 bg-white px-3 py-2 text-xs font-bold text-brandGreen transition duration-300 hover:border-brandGreen hover:bg-brandGreen hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen sm:px-4 sm:text-sm">
+                                View all
+                                <span class="transition-transform duration-300 motion-safe:group-hover:translate-x-1" aria-hidden="true">→</span>
+                            </a>
                         </div>
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
                             @foreach ($categoryProducts as $product)

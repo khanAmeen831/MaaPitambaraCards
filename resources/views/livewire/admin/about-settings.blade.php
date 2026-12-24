@@ -25,6 +25,15 @@
                     <textarea id="story_description" wire:model="content.story_description" rows="4" maxlength="2000" required></textarea>
                     @error('content.story_description') <p class="error" role="alert">{{ $message }}</p> @enderror
                 </div>
+                <div class="field slider-wide">
+                    <div class="current-image">
+                        <img src="{{ $currentStoryImage ? asset('storage/'.$currentStoryImage) : asset('customer/images/identity.jpg') }}" alt="Current Our story background image">
+                    </div>
+                    <label for="story-image">Our story background image (maximum 5 MB)</label>
+                    <input id="story-image" type="file" accept="image/*" wire:model="storyImage" wire:key="story-image-{{ $imageInputKey }}">
+                    <span wire:loading wire:target="storyImage">Uploading background image...</span>
+                    @error('storyImage') <p class="error" role="alert">{{ $message }}</p> @enderror
+                </div>
             </div>
         </section>
 
@@ -92,7 +101,7 @@
             </div>
         </section>
         <div class="actions">
-            <button class="button" type="submit" wire:loading.attr="disabled" wire:target="save,image">Save About page</button>
+            <button class="button" type="submit" wire:loading.attr="disabled" wire:target="save,storyImage,image">Save About page</button>
         </div>
     </form>
 </div>
