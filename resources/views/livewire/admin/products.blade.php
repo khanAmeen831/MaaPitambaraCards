@@ -32,7 +32,14 @@
                 <tbody>
                     @forelse ($products as $product)
                         <tr wire:key="product-{{ $product->id }}">
-                            <td><img class="slider-thumbnail" src="{{ asset('storage/'.$product->images->first()->path) }}" alt="" loading="lazy"></td>
+                            @php($productImagePath = $product->images->first()?->path ?? (collect($product->variants ?? [])->first(fn ($variant) => is_array($variant) && ! empty($variant['image']))['image'] ?? null))
+                            <td>
+                                @if ($productImagePath)
+                                    <img class="slider-thumbnail" src="{{ asset('storage/'.$productImagePath) }}" alt="" loading="lazy">
+                                @else
+                                    <span class="muted">Image unavailable</span>
+                                @endif
+                            </td>
                             <td class="category-name">{{ $product->name }}</td>
                             <td>{{ $product->sku }}</td>
                             <td>{{ $product->category->name }}@if ($product->category->trashed()) (deleted) @elseif (! $product->category->is_active) (inactive) @endif</td>

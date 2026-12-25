@@ -12,6 +12,7 @@ class ContactPageRepository
         'youtube_url' => '',
         'linkedin_url' => '',
         'whatsapp_url' => '',
+        'google_maps_url' => '',
     ];
 
     public function get(): array

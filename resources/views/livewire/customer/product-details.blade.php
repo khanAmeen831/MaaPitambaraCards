@@ -3,19 +3,27 @@
 
     <div class="mt-6 rounded-3xl bg-white p-5 sm:p-8">
         <div class="grid gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-12">
-            <div class="min-w-0" x-data="{ image: 0 }">
-                @if ($product->images->isNotEmpty())
+            <div class="min-w-0" x-data="{ image: 0, fallbackVariantImage: @js($product->images->isEmpty() && $variantImages->isNotEmpty() ? '/storage/'.$variantImages->first() : null), variantImage: null }" x-init="variantImage = fallbackVariantImage" @variant-image-selected.window="variantImage = $event.detail.image || fallbackVariantImage">
+                @if ($product->images->isNotEmpty() || $variantImages->isNotEmpty())
                     <button type="button" @click="$refs.imageDialog.showModal()" aria-label="View full image of {{ $product->name }}" class="group relative block aspect-square w-full overflow-hidden rounded-3xl bg-brandSurface shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen">
                         @foreach ($product->images as $image)
-                            <img wire:key="product-image-{{ $image->id }}" x-show="image === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif src="{{ '/storage/'.$image->path }}" alt="{{ $product->name }}" class="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105">
+                            <img wire:key="product-image-{{ $image->id }}" x-show="variantImage === null && image === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif src="{{ '/storage/'.$image->path }}" alt="{{ $product->name }}" class="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105">
+                        @endforeach
+                        @foreach ($variantImages as $variantImage)
+                            <img wire:key="product-variant-image-{{ $loop->index }}" data-variant-image="{{ '/storage/'.$variantImage }}" x-show="variantImage === $el.dataset.variantImage" x-cloak src="{{ '/storage/'.$variantImage }}" alt="{{ $product->name }} variant" class="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105">
                         @endforeach
                         <span class="absolute bottom-4 right-4 rounded-full bg-brandDark px-4 py-2 text-xs font-bold text-white">View full image</span>
                     </button>
 
                     <div class="mt-4 flex gap-3 overflow-x-auto p-0.5">
                         @foreach ($product->images as $image)
-                            <button wire:key="product-thumbnail-{{ $image->id }}" type="button" @click="image = {{ $loop->index }}" :aria-pressed="image === {{ $loop->index }}" aria-label="Show image {{ $loop->iteration }}" :class="image === {{ $loop->index }} ? 'border-brandGreen ring-2 ring-brandGreen/30' : 'border-gray-200'" class="h-[74px] w-[74px] shrink-0 overflow-hidden rounded-xl border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen">
+                            <button wire:key="product-thumbnail-{{ $image->id }}" type="button" @click="variantImage = null; image = {{ $loop->index }}" :aria-pressed="variantImage === null && image === {{ $loop->index }}" aria-label="Show image {{ $loop->iteration }}" :class="variantImage === null && image === {{ $loop->index }} ? 'border-brandGreen ring-2 ring-brandGreen/30' : 'border-gray-200'" class="h-[74px] w-[74px] shrink-0 overflow-hidden rounded-xl border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen">
                                 <img src="{{ '/storage/'.$image->path }}" alt="" class="h-full w-full object-cover">
+                            </button>
+                        @endforeach
+                        @foreach ($variantImages as $variantImage)
+                            <button wire:key="product-variant-thumbnail-{{ $loop->index }}" type="button" data-variant-image="{{ '/storage/'.$variantImage }}" @click="variantImage = $el.dataset.variantImage" :aria-pressed="variantImage === $el.dataset.variantImage" aria-label="Show variant image {{ $loop->iteration }}" :class="variantImage === $el.dataset.variantImage ? 'border-brandGreen ring-2 ring-brandGreen/30' : 'border-gray-200'" class="h-[74px] w-[74px] shrink-0 overflow-hidden rounded-xl border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen">
+                                <img src="{{ '/storage/'.$variantImage }}" alt="" class="h-full w-full object-cover">
                             </button>
                         @endforeach
                     </div>
@@ -25,7 +33,10 @@
                         <div class="relative">
                             <button type="button" @click="$refs.imageDialog.close()" aria-label="Close image" class="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-brandDark text-2xl text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">&times;</button>
                             @foreach ($product->images as $image)
-                                <img wire:key="product-full-image-{{ $image->id }}" x-show="image === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif src="{{ '/storage/'.$image->path }}" alt="{{ $product->name }}" class="max-h-[90vh] max-w-[90vw] object-contain">
+                                <img wire:key="product-full-image-{{ $image->id }}" x-show="variantImage === null && image === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif src="{{ '/storage/'.$image->path }}" alt="{{ $product->name }}" class="max-h-[90vh] max-w-[90vw] object-contain">
+                            @endforeach
+                            @foreach ($variantImages as $variantImage)
+                                <img wire:key="product-full-variant-image-{{ $loop->index }}" data-variant-image="{{ '/storage/'.$variantImage }}" x-show="variantImage === $el.dataset.variantImage" x-cloak src="{{ '/storage/'.$variantImage }}" alt="{{ $product->name }} variant" class="max-h-[90vh] max-w-[90vw] object-contain">
                             @endforeach
                         </div>
                     </dialog>
@@ -64,7 +75,7 @@
                                         <span aria-hidden="true" class="max-w-full break-words text-xs font-bold text-gray-500">{{ $label }}:</span>
                                         @foreach ($variants as $variant)
                                             <label wire:key="product-variant-{{ bin2hex((string) $label) }}-{{ $loop->index }}" class="max-w-full cursor-pointer">
-                                                <input type="radio" name="variant-{{ bin2hex((string) $label) }}" value="{{ $variant['value'] }}" wire:model="selectedVariants.{{ bin2hex((string) $label) }}" class="peer sr-only">
+                                                <input type="radio" name="variant-{{ bin2hex((string) $label) }}" value="{{ $variant['value'] }}" wire:model="selectedVariants.{{ bin2hex((string) $label) }}" data-variant-image="{{ ! empty($variant['image'] ?? null) ? '/storage/'.$variant['image'] : '' }}" @change="$dispatch('variant-image-selected', { image: $el.dataset.variantImage })" class="peer sr-only">
                                                 @if (strtolower(trim((string) $label)) === 'color')
                                                     <span style="background-color: {{ $variant['value'] }}" class="block h-7 w-7 rounded-full border border-gray-300 peer-checked:ring-2 peer-checked:ring-brandGreen peer-checked:ring-offset-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brandGreen"></span>
                                                     <span class="sr-only">{{ $variant['value'] }}</span>
@@ -124,9 +135,20 @@
 
     </div>
 
+    @if ($subcategoryRelatedProducts->isNotEmpty())
+        <section class="mt-12 rounded-3xl bg-white px-3 py-5 sm:px-4 sm:py-8" aria-labelledby="subcategory-related-products-heading">
+            <h2 id="subcategory-related-products-heading" class="font-display text-2xl font-bold text-brandDark">Related Products</h2>
+            <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+                @foreach ($subcategoryRelatedProducts as $relatedProduct)
+                    @include('livewire.customer.partials.product-card', ['product' => $relatedProduct, 'featured' => true])
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($relatedProducts->isNotEmpty())
-        <section class="mt-12 rounded-3xl bg-white px-3 py-5 sm:px-4 sm:py-8" aria-labelledby="related-products-heading">
-            <h2 id="related-products-heading" class="font-display text-2xl font-bold text-brandDark">Explore Other Products</h2>
+        <section class="mt-12 rounded-3xl bg-white px-3 py-5 sm:px-4 sm:py-8" aria-labelledby="explore-other-products-heading">
+            <h2 id="explore-other-products-heading" class="font-display text-2xl font-bold text-brandDark">Explore Other Products</h2>
             <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
                 @foreach ($relatedProducts as $relatedProduct)
                     @include('livewire.customer.partials.product-card', ['product' => $relatedProduct, 'featured' => true])

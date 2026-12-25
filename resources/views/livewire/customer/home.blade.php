@@ -28,16 +28,16 @@
     </section>
     <section class="max-w-7xl mx-auto px-4 sm:px-6 -mt-10 relative z-20 mb-4" aria-label="Browse product categories">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-            @php($borders = ['border-brandGreen', 'border-brandOrange', 'border-brandLime', 'border-brandDark'])
-            @php($backgrounds = ['bg-brandGreen text-white', 'bg-brandOrange text-white', 'bg-brandDark text-white', 'bg-brandLime text-brandDark'])
-            @php($subtextColors = ['text-white/75', 'text-white/75', 'text-white/75', 'text-brandDark/75'])
+            @php($borders = ['border-[#78a882]', 'border-[#e49b72]', 'border-[#7ca8b2]', 'border-[#b7b56d]'])
+            @php($backgrounds = ['bg-[#e5f1e6] text-brandDark', 'bg-[#fff0e6] text-brandDark', 'bg-[#e2f0f4] text-brandDark', 'bg-[#f3f2dc] text-brandDark'])
+            @php($subtextColors = ['text-brandDark/75', 'text-brandDark/75', 'text-brandDark/75', 'text-brandDark/75'])
             @forelse ($categories as $category)
                 @php($children = $subcategories->get($category->id, collect()))
                 @php($categoryName = strtolower($category->name))
                 @php($icon = str_contains($categoryName, 'card') ? '🪪' : (str_contains($categoryName, 'stationery') ? '📄' : (str_contains($categoryName, 'gift') ? '🎁' : '📦')))
-                <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="{{ $backgrounds[$loop->index % count($backgrounds)] }} rounded-2xl min-h-32 p-3 sm:min-h-36 sm:p-5 shadow-md hover:shadow-xl border-b-4 {{ $borders[$loop->index % count($borders)] }} flex flex-col items-center justify-center gap-2 text-center transition">
-                    <span class="h-12 w-12 rounded-2xl bg-brandSurface flex items-center justify-center text-2xl shrink-0" aria-hidden="true">{{ $icon }}</span>
-                    <span class="min-w-0"><strong class="block font-display text-sm sm:text-base leading-tight">{{ $category->name }}</strong><span class="mt-1 hidden text-xs {{ $subtextColors[$loop->index % count($subtextColors)] }} sm:block">{{ $children->take(3)->pluck('name')->implode(', ') ?: 'Explore products' }}</span></span>
+                <a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="{{ $backgrounds[$loop->index % count($backgrounds)] }} home-category-card flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl border-b-4 p-3 text-center sm:min-h-36 sm:p-5 {{ $borders[$loop->index % count($borders)] }}">
+                    <span class="home-category-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brandSurface text-2xl" aria-hidden="true">{{ $icon }}</span>
+                    <span class="home-category-card__content min-w-0"><strong class="block font-display text-sm leading-tight sm:text-base">{{ $category->name }}</strong><span class="mt-1 hidden text-xs {{ $subtextColors[$loop->index % count($subtextColors)] }} sm:block">{{ $children->take(3)->pluck('name')->implode(', ') ?: 'Explore products' }}</span></span>
                 </a>
             @empty
                 <p class="text-sm text-gray-500 col-span-full">Categories will appear here when available.</p>

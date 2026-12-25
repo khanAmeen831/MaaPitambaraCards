@@ -45,6 +45,8 @@ class ProductForm extends Component
 
     public array $variants = [];
 
+    public array $variantImages = [];
+
     public array $options = [''];
 
     public array $pricing_tiers = [['slab' => '', 'price' => '', 'savings' => '']];
@@ -71,14 +73,17 @@ class ProductForm extends Component
 
     public function addVariant(): void
     {
-        $this->variants[$this->nextRowId++] = ['label' => '', 'value' => ''];
+        $this->variants[$this->nextRowId++] = ['label' => '', 'value' => '', 'image' => null];
     }
 
     public function removeVariant(int $key): void
     {
         unset($this->variants[$key]);
+        unset($this->variantImages[$key]);
         $this->resetErrorBag("variants.$key.label");
         $this->resetErrorBag("variants.$key.value");
+        $this->resetErrorBag("variants.$key.image");
+        $this->resetErrorBag("variantImages.$key");
     }
 
     public function addOption(): void
@@ -142,7 +147,7 @@ class ProductForm extends Component
     {
         $result = $service->save($this->editingId, $this->only(
             'category_id', 'subcategory_id', 'sku', 'name', 'description',
-            'specifications', 'variants', 'options', 'pricing_tiers', 'images', 'removed_image_ids',
+            'specifications', 'variants', 'variantImages', 'options', 'pricing_tiers', 'images', 'removed_image_ids',
         ));
         session()->flash('product_message', $result['message']);
         session()->flash('product_warning', $result['warning']);

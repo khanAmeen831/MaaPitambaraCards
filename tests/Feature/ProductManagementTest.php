@@ -114,7 +114,7 @@ class ProductManagementTest extends TestCase
 
         Livewire::test(Products::class)->call('deleteProduct', $product->id)->assertSee('Product deleted.');
         $this->assertSoftDeleted('products', ['id' => $product->id]);
-        Storage::disk('public')->assertExists($keptPath);
+        Storage::disk('public')->assertMissing([$keptPath, $product->images[1]->path]);
         $this->get(route('admin.products.show', $product->id))->assertNotFound();
     }
 
@@ -144,38 +144,49 @@ class ProductManagementTest extends TestCase
             ->call('addVariant')
             ->set('variants.1.label', 'Color')
             ->set('variants.1.value', 'Red & blue')
+            ->set('variantImages.1', $this->image('red.png'))
             ->call('addVariant')
             ->set('variants.2.label', 'Size')
             ->set('variants.2.value', 'Large')
+            ->set('variantImages.2', $this->image('large.png'))
             ->call('save')
             ->assertHasNoErrors();
 
         $product = Product::firstOrFail();
+        $colorImagePath = $product->variants[0]['image'];
+        $sizeImagePath = $product->variants[1]['image'];
         $this->assertSame([
-            ['label' => 'Color', 'value' => 'Red & blue'],
-            ['label' => 'Size', 'value' => 'Large'],
+            ['label' => 'Color', 'value' => 'Red & blue', 'image' => $colorImagePath],
+            ['label' => 'Size', 'value' => 'Large', 'image' => $sizeImagePath],
         ], $product->variants);
+        Storage::disk('public')->assertExists([$colorImagePath, $sizeImagePath]);
         $this->get(route('customer.products.show', $product->id))
-            ->assertOk()->assertSee('Variants')->assertSee('Color')->assertSee('Red & blue')->assertSee('Size')->assertSee('Large');
+            ->assertOk()->assertSee('Variants')->assertSee('Color')->assertSee('Red & blue')->assertSee('Size')->assertSee('Large')
+            ->assertSee('data-variant-image="/storage/'.$colorImagePath.'"', false);
         $this->get(route('admin.products.show', $product->id))
             ->assertOk()->assertSee('Variants')->assertSee('Color')->assertSee('Red & blue');
 
         Livewire::test(ProductForm::class, ['productId' => $product->id])
-            ->assertSet('variants', [
-                ['label' => 'Color', 'value' => 'Red & blue'],
-                ['label' => 'Size', 'value' => 'Large'],
-            ])
+            ->assertSet('variants', $product->variants)
             ->call('removeVariant', 0)
             ->call('addVariant')
             ->set('variants.3.label', 'Finish')
             ->set('variants.3.value', 'Matte')
+            ->set('variantImages.1', $this->image('large-replacement.png'))
+            ->set('variantImages.3', $this->image('matte.png'))
             ->call('save')
             ->assertHasNoErrors();
 
+        $product->refresh();
+        $replacementSizeImagePath = $product->variants[0]['image'];
+        $finishImagePath = $product->variants[1]['image'];
         $this->assertSame([
-            ['label' => 'Size', 'value' => 'Large'],
-            ['label' => 'Finish', 'value' => 'Matte'],
-        ], $product->refresh()->variants);
+            ['label' => 'Size', 'value' => 'Large', 'image' => $replacementSizeImagePath],
+            ['label' => 'Finish', 'value' => 'Matte', 'image' => $finishImagePath],
+        ], $product->variants);
+        Storage::disk('public')->assertMissing($colorImagePath);
+        Storage::disk('public')->assertMissing($sizeImagePath);
+        Storage::disk('public')->assertExists([$replacementSizeImagePath, $finishImagePath]);
 
         Livewire::test(ProductForm::class, ['productId' => $product->id])
             ->call('removeVariant', 0)
@@ -183,8 +194,175 @@ class ProductManagementTest extends TestCase
             ->call('save')
             ->assertHasNoErrors();
         $this->assertSame([], $product->refresh()->variants);
+        Storage::disk('public')->assertMissing($replacementSizeImagePath);
+        Storage::disk('public')->assertMissing($finishImagePath);
         $this->get(route('customer.products.show', $product->id))
             ->assertOk()->assertDontSee('product-variants-heading', false);
+    }
+
+    public function test_new_variant_requires_a_valid_image(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('addVariant')
+            ->set('variants.1.label', 'Color')
+            ->set('variants.1.value', 'Red')
+            ->call('save')
+            ->assertHasErrors('variantImages.1');
+
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('addVariant')
+            ->set('variants.1.label', 'Color')
+            ->set('variants.1.value', 'Red')
+            ->set('variantImages.1', UploadedFile::fake()->create('bad.txt', 1, 'text/plain'))
+            ->call('save')
+            ->assertHasErrors('variantImages.1');
+
+        $this->assertSame([], Storage::disk('public')->allFiles('products'));
+
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('addVariant')
+            ->set('variants.1.label', 'Color')
+            ->set('variants.1.value', 'Red')
+            ->set('variantImages.1', $this->image('red.png'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertNotEmpty(Product::firstOrFail()->variants[0]['image']);
+    }
+
+    public function test_editing_one_variant_image_only_deletes_its_previous_file(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('addVariant')
+            ->set('variants.1.label', 'Color')
+            ->set('variants.1.value', 'Red')
+            ->set('variantImages.1', $this->image('red.png'))
+            ->call('addVariant')
+            ->set('variants.2.label', 'Size')
+            ->set('variants.2.value', 'Large')
+            ->set('variantImages.2', $this->image('large.png'))
+            ->call('addVariant')
+            ->set('variants.3.label', 'Finish')
+            ->set('variants.3.value', 'Matte')
+            ->set('variantImages.3', $this->image('matte.png'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product = Product::with('images')->firstOrFail();
+        $oldVariantImagePaths = array_column($product->variants, 'image');
+        $galleryImagePath = $product->images[0]->path;
+
+        Livewire::test(ProductForm::class, ['productId' => $product->id])
+            ->set('variantImages.0', $this->image('red-replacement.png'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product->refresh();
+        $replacementImagePath = $product->variants[0]['image'];
+        $this->assertNotSame($oldVariantImagePaths[0], $replacementImagePath);
+        Storage::disk('public')->assertMissing($oldVariantImagePaths[0]);
+        Storage::disk('public')->assertExists([
+            $replacementImagePath,
+            $oldVariantImagePaths[1],
+            $oldVariantImagePaths[2],
+            $galleryImagePath,
+        ]);
+    }
+
+    public function test_new_product_can_use_a_variant_image_without_a_product_gallery_image(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->call('addVariant')
+            ->set('variants.1.label', 'Color')
+            ->set('variants.1.value', 'Red')
+            ->set('variantImages.1', $this->image('red.png'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product = Product::with('images')->firstOrFail();
+        $variantImagePath = $product->variants[0]['image'];
+        $this->assertCount(0, $product->images);
+        Storage::disk('public')->assertExists($variantImagePath);
+        $this->get(route('admin.products'))
+            ->assertOk()
+            ->assertSee('src="'.asset('storage/'.$variantImagePath).'"', false);
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()
+            ->assertSee('src="/storage/'.$variantImagePath.'"', false);
+        $this->get(route('customer.categories.show', $product->category_id))
+            ->assertOk()
+            ->assertSee('src="/storage/'.$variantImagePath.'"', false);
+
+        Livewire::test(ProductForm::class, ['productId' => $product->id])
+            ->set('name', 'Updated variant-only product')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product->refresh()->load('images');
+        $this->assertCount(0, $product->images);
+        $this->assertSame($variantImagePath, $product->variants[0]['image']);
+    }
+
+    public function test_deleting_a_product_removes_its_product_and_variant_images(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('addVariant')
+            ->set('variants.1.label', 'Color')
+            ->set('variants.1.value', 'Red')
+            ->set('variantImages.1', $this->image('red.png'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product = Product::with('images')->firstOrFail();
+        $imagePaths = [
+            $product->images[0]->path,
+            $product->variants[0]['image'],
+        ];
+        Storage::disk('public')->assertExists($imagePaths);
+
+        Livewire::test(Products::class)
+            ->call('deleteProduct', $product->id)
+            ->assertSee('Product deleted.');
+
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        Storage::disk('public')->assertMissing($imagePaths);
+    }
+
+    public function test_variant_image_can_replace_the_last_product_gallery_image_on_edit(): void
+    {
+        Livewire::test(ProductForm::class)
+            ->set($this->fields())
+            ->set('images', [$this->image()])
+            ->call('save')
+            ->assertHasNoErrors();
+        $product = Product::with('images')->firstOrFail();
+        $galleryImagePath = $product->images[0]->path;
+
+        Livewire::test(ProductForm::class, ['productId' => $product->id])
+            ->call('removeImage', $product->images[0]->id)
+            ->call('addVariant')
+            ->set('variants.3.label', 'Color')
+            ->set('variants.3.value', 'Red')
+            ->set('variantImages.3', $this->image('red.png'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product->refresh()->load('images');
+        $variantImagePath = $product->variants[0]['image'];
+        $this->assertCount(0, $product->images);
+        Storage::disk('public')->assertMissing($galleryImagePath);
+        Storage::disk('public')->assertExists($variantImagePath);
     }
 
     public function test_added_variant_requires_both_label_and_value(): void

@@ -68,6 +68,17 @@ class CatalogRepository
     {
         return $this->visibleProducts()
             ->where('category_id', $product->category_id)
+            ->where('subcategory_id', '!=', $product->subcategory_id)
+            ->where('id', '!=', $product->id)
+            ->inRandomOrder()
+            ->limit(4)
+            ->get();
+    }
+
+    public function subcategoryRelatedProducts(Product $product): Collection
+    {
+        return $this->visibleProducts()
+            ->where('subcategory_id', $product->subcategory_id)
             ->where('id', '!=', $product->id)
             ->inRandomOrder()
             ->limit(4)
