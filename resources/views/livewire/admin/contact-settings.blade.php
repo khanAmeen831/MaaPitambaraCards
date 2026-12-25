@@ -43,11 +43,20 @@
                 'email' => ['Email address', 254, 'email'],
                 'hours' => ['Business hours', 255],
             ],
+            'Social media links' => [
+                'facebook_url' => ['Facebook URL', 2048, 'url', false],
+                'instagram_url' => ['Instagram URL', 2048, 'url', false],
+                'youtube_url' => ['YouTube URL', 2048, 'url', false],
+                'linkedin_url' => ['LinkedIn URL', 2048, 'url', false],
+                'whatsapp_url' => ['WhatsApp URL', 2048, 'url', false],
+            ],
         ] as $section => $fields)
             <section class="card" wire:key="contact-section-{{ $loop->index }}">
                 <h2>{{ $section }}</h2>
                 @if ($section === 'Map')
                     <p class="muted">Enter a location or address, or paste a Google Maps embed URL. Update the description to match the map.</p>
+                @elseif ($section === 'Social media links')
+                    <p class="muted">Add an HTTPS link for each platform. Leave a field blank to hide that icon from the website header.</p>
                 @endif
                 <div class="slider-fields">
                     @foreach ($fields as $field => $definition)
@@ -56,7 +65,7 @@
                             @if (($definition[2] ?? '') === 'textarea')
                                 <textarea id="{{ $field }}" wire:model="content.{{ $field }}" rows="3" maxlength="{{ $definition[1] }}" required></textarea>
                             @else
-                                <input id="{{ $field }}" type="{{ $definition[2] ?? 'text' }}" wire:model="content.{{ $field }}" maxlength="{{ $field === 'map_query' ? 2048 : $definition[1] }}" required>
+                                <input id="{{ $field }}" type="{{ $definition[2] ?? 'text' }}" wire:model="content.{{ $field }}" maxlength="{{ $field === 'map_query' ? 2048 : $definition[1] }}" @if (($definition[3] ?? true)) required @endif @if (($definition[2] ?? '') === 'url') placeholder="https://..." @endif>
                             @endif
                             @error('content.'.$field) <p class="error" role="alert">{{ $message }}</p> @enderror
                         </div>

@@ -61,6 +61,7 @@ class ProductService
             'name' => $product->name,
             'description' => $product->description,
             'specifications' => $product->specifications,
+            'variants' => $product->variants ?? [],
             'options' => $product->options,
             'pricing_tiers' => $product->pricing_tiers,
             'images' => $product->images->map(fn ($image) => ['id' => $image->id, 'path' => $image->path])->all(),
@@ -90,6 +91,10 @@ class ProductService
             'specifications.*' => ['required', 'array:label,value'],
             'specifications.*.label' => ['required', 'string', 'max:255'],
             'specifications.*.value' => ['required', 'string', 'max:1000'],
+            'variants' => ['array'],
+            'variants.*' => ['required', 'array:label,value'],
+            'variants.*.label' => ['required', 'string', 'max:255'],
+            'variants.*.value' => ['required', 'string', 'max:1000'],
             'options' => ['required', 'array', 'min:1'],
             'options.*' => ['required', 'string', 'max:255'],
             'pricing_tiers' => ['required', 'array', 'min:1'],
@@ -139,6 +144,7 @@ class ProductService
                 }
 
                 $attributes = collect($data)->only(['category_id', 'subcategory_id', 'sku', 'name', 'description', 'specifications', 'options', 'pricing_tiers'])->all();
+                $attributes['variants'] = array_values($data['variants'] ?? []);
                 foreach (['specifications', 'options', 'pricing_tiers'] as $field) {
                     $attributes[$field] = array_values($attributes[$field]);
                 }

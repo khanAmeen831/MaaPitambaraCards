@@ -7,6 +7,7 @@ use App\Repositories\TestimonialRepository;
 use App\Repositories\WhyChooseUsRepository;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CatalogService
 {
@@ -55,12 +56,39 @@ class CatalogService
         return ['product' => $product, 'relatedProducts' => $catalog->relatedProducts($product)];
     }
 
-    public function addToQuote(int $id, string $option): array
+    public function addToQuote(int $id, string $option, array $selectedVariants = []): array
     {
         $product = app(CatalogRepository::class)->product($id);
-        Validator::make(['option' => $option], ['option' => ['required', Rule::in($product->options)]])->validate();
+        $rules = [
+            'option' => ['required', Rule::in($product->options)],
+            'selectedVariants' => ['array'],
+            'selectedVariants.*' => ['nullable', 'string', 'max:1000'],
+        ];
+        $messages = [];
+        foreach (collect($product->variants ?? [])->pluck('label')->uniqueStrict() as $label) {
+            $field = 'selectedVariants.'.bin2hex($label);
+            $rules[$field] = ['required', 'string', 'max:1000'];
+            $messages[$field.'.required'] = "Choose a value for {$label}.";
+        }
+        Validator::make(['option' => $option, 'selectedVariants' => $selectedVariants], $rules, $messages)->validate();
+
+        $variants = [];
+        foreach ($selectedVariants as $labelKey => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $variant = collect($product->variants ?? [])->first(
+                fn (array $candidate): bool => bin2hex($candidate['label']) === (string) $labelKey && $candidate['value'] === $value
+            );
+            if ($variant === null) {
+                throw ValidationException::withMessages(['selectedVariants' => 'A selected variant is no longer available. Please choose again.']);
+            }
+            $variants[] = $variant;
+        }
+
         $cart = session('customer_quote_cart', []);
-        $cart[$id] = ['id' => $id, 'option' => $option];
+        $cart[$id] = ['id' => $id, 'option' => $option, 'variants' => $variants];
         session(['customer_quote_cart' => $cart]);
 
         return ['message' => 'Product added to your quote list.'];
@@ -73,11 +101,19 @@ class CatalogService
         $items = [];
         foreach ($cart as $id => $item) {
             $product = $products->get($id);
+            $selectedVariants = collect($item['variants'] ?? []);
+            $productVariants = collect($product?->variants ?? []);
             $items[] = [
                 'id' => $id,
                 'name' => $product?->name ?? 'Unavailable product',
                 'option' => $item['option'],
-                'available' => $product !== null && in_array($item['option'], $product->options, true),
+                'variants' => $item['variants'] ?? [],
+                'available' => $product !== null
+                    && in_array($item['option'], $product->options, true)
+                    && $selectedVariants->count() === $productVariants->pluck('label')->uniqueStrict()->count()
+                    && $selectedVariants->pluck('label')->uniqueStrict()->count() === $selectedVariants->count()
+                    && $selectedVariants->every(fn (array $variant): bool => $productVariants
+                        ->contains(fn (array $candidate): bool => $candidate['label'] === $variant['label'] && $candidate['value'] === $variant['value'])),
             ];
         }
 

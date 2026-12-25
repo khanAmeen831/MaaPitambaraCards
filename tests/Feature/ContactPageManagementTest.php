@@ -27,10 +27,13 @@ class ContactPageManagementTest extends TestCase
     {
         $this->get(route('customer.contact'))->assertOk()
             ->assertSee('Get in touch')->assertSee('Bulk Inquiries')->assertSee('Send a Message')
-            ->assertSee('Indore, Madhya Pradesh, India')->assertSee('tel:+919826012345');
+            ->assertSee('Indore, Madhya Pradesh, India')->assertSee('tel:+919826012345')
+            ->assertDontSee('aria-label="Facebook"', false);
 
         $this->admin();
-        $this->get(route('admin.settings.contact'))->assertOk()->assertSee('Contact page')->assertSee('Settings');
+        $this->get(route('admin.settings.contact'))->assertOk()
+            ->assertSee('Contact page')->assertSee('Settings')
+            ->assertSee('Social media links')->assertSee('Facebook URL');
         Livewire::test(ContactSettings::class)
             ->set('content.hero_label', 'Talk to us')
             ->set('content.hero_heading', 'Contact our team')
@@ -54,6 +57,11 @@ class ContactPageManagementTest extends TestCase
             ->set('content.phone', '+91 98765 43210')
             ->set('content.email', 'hello@example.test')
             ->set('content.hours', 'Monday to Friday')
+            ->set('content.facebook_url', 'https://facebook.example/mpc')
+            ->set('content.instagram_url', 'https://instagram.example/mpc')
+            ->set('content.youtube_url', 'https://youtube.example/mpc')
+            ->set('content.linkedin_url', 'https://linkedin.example/mpc')
+            ->set('content.whatsapp_url', 'https://wa.me/919876543210')
             ->call('save')->assertHasNoErrors()->assertSee('Contact page updated.');
 
         $this->get(route('customer.contact'))->assertOk()
@@ -66,23 +74,37 @@ class ContactPageManagementTest extends TestCase
             ->assertSee('Find our office')->assertSee('Our approximate location.')
             ->assertSee('q=Bhopal%2C%20India', false);
         foreach (['customer.home', 'customer.about', 'customer.contact'] as $route) {
-            $this->get(route($route))->assertOk()->assertSee('Contact details')
+            $response = $this->get(route($route))->assertOk()->assertSee('Contact details')
                 ->assertSee('Bhopal, India')->assertSee('+91 98765 43210')
                 ->assertSee('href="tel:+919876543210"', false)
                 ->assertSee('href="mailto:hello@example.test"', false)
-                ->assertSee('Monday to Friday');
+                ->assertSee('href="https://facebook.example/mpc" target="_blank" rel="noopener noreferrer"', false)
+                ->assertSee('href="https://instagram.example/mpc" target="_blank" rel="noopener noreferrer"', false)
+                ->assertSee('href="https://youtube.example/mpc" target="_blank" rel="noopener noreferrer"', false)
+                ->assertSee('href="https://linkedin.example/mpc" target="_blank" rel="noopener noreferrer"', false)
+                ->assertSee('href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer"', false)
+                ->assertSee('Support')->assertSeeInOrder(['Support', 'Monday to Friday'])
+                ->assertSee('aria-label="Back to top"', false)
+                ->assertSee('@scroll.window.throttle.100ms', false);
+
+            $response->assertSee('Social media');
+            $this->assertSame(2, substr_count($response->getContent(), 'href="https://facebook.example/mpc"'));
         }
     }
 
     public function test_invalid_content_is_rejected_without_changing_the_page(): void
     {
         $this->admin();
+        Livewire::test(ContactSettings::class)->call('save')->assertHasNoErrors();
+
         Livewire::test(ContactSettings::class)
             ->set('content.hero_heading', '')
             ->set('content.phone', '1-----')
             ->set('content.email', 'invalid')
             ->set('content.map_query', '')
-            ->call('save')->assertHasErrors(['content.hero_heading', 'content.phone', 'content.email', 'content.map_query']);
+            ->set('content.facebook_url', 'javascript:alert(1)')
+            ->set('content.instagram_url', 'http://instagram.example/mpc')
+            ->call('save')->assertHasErrors(['content.hero_heading', 'content.phone', 'content.email', 'content.map_query', 'content.facebook_url', 'content.instagram_url']);
         Livewire::test(ContactSettings::class)->set('content.phone', 'javascript:123')
             ->call('save')->assertHasErrors(['content.phone']);
         Livewire::test(ContactSettings::class)->set('content.map_query', 'https://example.test/map')

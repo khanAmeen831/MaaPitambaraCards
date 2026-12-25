@@ -15,6 +15,8 @@ class ProductDetails extends Component
 
     public string $option = '';
 
+    public array $selectedVariants = [];
+
     public string $notice = '';
 
     public function mount(int $productId): void
@@ -25,7 +27,8 @@ class ProductDetails extends Component
     public function addToQuote(): void
     {
         $this->resetValidation();
-        $this->notice = app(CatalogService::class)->addToQuote($this->productId, $this->option)['message'];
+        $this->notice = '';
+        $this->notice = app(CatalogService::class)->addToQuote($this->productId, $this->option, $this->selectedVariants)['message'];
     }
 
     public function render()

@@ -16,16 +16,23 @@
     <link rel="stylesheet" href="{{ asset('customer/styles.css') }}">
     <style>[x-cloak] { display: none !important; }</style>
 </head>
-<body class="antialiased min-h-screen flex flex-col">
+<body id="page-top" class="antialiased min-h-screen flex flex-col">
+    <div class="bg-gray-800 text-white">
+        <div class="max-w-7xl mx-auto flex flex-col items-center justify-between gap-2 px-4 py-2 sm:flex-row sm:px-6">
+            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="inline-flex items-center gap-2 text-sm hover:text-brandOrange">
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M2.7 2.5a1.5 1.5 0 0 1 1.6-.35l2.4 1a1.5 1.5 0 0 1 .9 1.5l-.2 2.1a1.5 1.5 0 0 1-.8 1.2l-1.2.6a12.1 12.1 0 0 0 5.4 5.4l.6-1.2a1.5 1.5 0 0 1 1.2-.8l2.1-.2a1.5 1.5 0 0 1 1.5.9l1 2.4a1.5 1.5 0 0 1-.35 1.6l-1.3 1.3a2 2 0 0 1-1.9.55A17 17 0 0 1 2.15 5.7a2 2 0 0 1 .55-1.9L4 2.5Z"/>
+                </svg>
+                <span>{{ $footerContact['phone'] }}</span>
+            </a>
+            @include('livewire.customer.partials.social-links', ['contact' => $footerContact])
+        </div>
+    </div>
     <livewire:customer.navigation />
     <main class="flex-1">{{ $slot }}</main>
     <footer class="bg-brandDark text-white mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
-            <div>
-                <img src="{{ asset('customer/logo.webp') }}" alt="Maa Pitambara Cards logo" class="h-16 w-16 rounded-full object-cover">
-                <p class="text-sm text-white/75 mt-5 max-w-xs text-justify">{{ $footerMissionDescription }}</p>
-            </div>
-            <div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 lg:gap-12">
+            <div class="min-w-0">
                 <h2 class="font-bold text-brandLime mb-5">Quick Links</h2>
                 <ul class="space-y-2.5 text-sm text-white/75">
                     <li><a href="{{ route('customer.home') }}" wire:navigate class="hover:text-brandLime transition">Home</a></li>
@@ -35,7 +42,7 @@
                     <li><a href="{{ route('customer.quote') }}" wire:navigate class="font-semibold hover:text-brandLime transition">Get Quote →</a></li>
                 </ul>
             </div>
-            <div>
+            <div class="min-w-0">
                 <h2 class="font-bold text-brandLime mb-5">Our Services</h2>
                 <ul class="space-y-2.5 text-sm text-white/75">
                     @foreach ($footerCategories as $category)
@@ -43,22 +50,43 @@
                     @endforeach
                 </ul>
             </div>
-            <div>
-                <h2 class="font-bold text-brandLime mb-5">{{ $footerContact['reach_heading'] }}</h2>
-                <ul class="space-y-3 text-sm text-white/75">
-                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span>{{ $footerContact['address'] }}</span></li>
+            <div class="col-span-2 min-w-0 lg:col-span-1">
+                <div class="flex items-start justify-between gap-4 mb-5">
+                    <h2 class="font-bold text-brandLime">{{ $footerContact['reach_heading'] }}</h2>
+                </div>
+                <ul class="space-y-3 text-sm text-white/75 leading-relaxed">
+                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span><b>Maa Pitambara Cards</b> <br>{{ $footerContact['address'] }}</span></li>
                     <li class="flex items-start gap-2"><span aria-hidden="true">📞</span><a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="hover:text-brandLime transition">{{ $footerContact['phone'] }}</a></li>
                     <li class="flex items-start gap-2"><span aria-hidden="true">✉️</span><a href="mailto:{{ str_replace('%40', '@', rawurlencode($footerContact['email'])) }}" class="break-all hover:text-brandLime transition">{{ $footerContact['email'] }}</a></li>
+                </ul>
+            </div>
+            <div class="col-span-2 min-w-0 lg:col-span-1">
+                <h2 class="font-bold text-brandLime mb-5">Support</h2>
+                <ul class="space-y-3 text-sm text-white/75 leading-relaxed">
                     <li class="flex items-start gap-2"><span aria-hidden="true">🕒</span><span>{{ $footerContact['hours'] }}</span></li>
+                    @if (filled($footerContact['facebook_url'] ?? null) || filled($footerContact['instagram_url'] ?? null) || filled($footerContact['youtube_url'] ?? null) || filled($footerContact['linkedin_url'] ?? null) || filled($footerContact['whatsapp_url'] ?? null))
+                        <li class="flex items-start gap-2">
+                            <span aria-hidden="true">🌐</span>
+                            <div class="min-w-0">
+                                <span class="mb-2 block">Social media</span>
+                                @include('livewire.customer.partials.social-links', ['contact' => $footerContact])
+                            </div>
+                        </li>
+                    @endif
                 </ul>
             </div>
         </div>
         <div class="border-t border-white/10">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-white/55">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-2 text-center sm:text-left text-xs text-white/55">
                 <span>© {{ date('Y') }} Maa Pitambara Cards (mpc). All rights reserved.</span>
                 <span>Weaving the Creativity...</span>
             </div>
         </div>
     </footer>
+    <a href="#page-top" x-data="{ isVisible: false }" x-init="isVisible = window.scrollY > 300" @scroll.window.throttle.100ms="isVisible = window.scrollY > 300" @click.prevent="window.scrollTo({ top: 0, behavior: 'smooth' })" x-show="isVisible" x-transition.opacity.duration.200ms x-cloak aria-label="Back to top" title="Back to top" class="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-brandOrange text-white shadow-lg transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDark">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 14 6-6 6 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+        </svg>
+    </a>
 </body>
 </html>

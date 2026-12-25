@@ -4,7 +4,7 @@
         <form wire:submit="submit" class="bg-white rounded-3xl p-6 sm:p-10 border border-gray-100 shadow-lg space-y-6">
             @if ($notice) <p role="status" class="rounded-xl bg-green-50 p-3 text-green-800">{{ $notice }}</p> @endif
             @if (count($items))
-                <div class="p-4 rounded-2xl bg-brandSurface border border-brandGreen/30"><h2 class="text-xs font-bold uppercase text-brandGreen mb-2">Items in your quote list</h2><ul class="space-y-2">@foreach ($items as $item)<li class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{{ $item['name'] }} — {{ $item['option'] }} @if (! $item['available']) <strong class="text-red-700">(unavailable)</strong> @endif</span><button type="button" wire:click="removeItem({{ $item['id'] }})" class="underline text-red-700">Remove</button></li>@endforeach</ul></div>
+                <div class="p-4 rounded-2xl bg-brandSurface border border-brandGreen/30"><h2 class="text-xs font-bold uppercase text-brandGreen mb-2">Items in your quote list</h2><ul class="space-y-2">@foreach ($items as $item)<li class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{{ $item['name'] }} — {{ $item['option'] }} @foreach ($item['variants'] as $variant) · {{ $variant['label'] }}: {{ $variant['value'] }} @endforeach @if (! $item['available']) <strong class="text-red-700">(unavailable)</strong> @endif</span><button type="button" wire:click="removeItem({{ $item['id'] }})" class="underline text-red-700">Remove</button></li>@endforeach</ul></div>
             @endif
             @error('cart') <p class="text-red-700 text-sm">{{ $message }}</p> @enderror
             <div class="grid sm:grid-cols-2 gap-4">

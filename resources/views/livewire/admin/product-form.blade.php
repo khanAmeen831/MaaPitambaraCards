@@ -86,6 +86,28 @@
             </div>
 
             <div class="product-section">
+                <h3>Variants (optional)</h3>
+                <p class="muted">Add each variant value separately. Use the same label to group choices, such as Color: Red and Color: Blue.</p>
+                @error('variants') <p class="error" role="alert">{{ $message }}</p> @enderror
+                @foreach ($variants as $key => $variant)
+                    <div class="product-row product-row-two" wire:key="variant-{{ $formKey }}-{{ $key }}">
+                        <div class="field">
+                            <label for="variant-label-{{ $key }}">Variant label</label>
+                            <input id="variant-label-{{ $key }}" wire:model="variants.{{ $key }}.label" maxlength="255" required>
+                            @error("variants.$key.label") <p class="error" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="field">
+                            <label for="variant-value-{{ $key }}">Variant value</label>
+                            <input id="variant-value-{{ $key }}" wire:model="variants.{{ $key }}.value" maxlength="1000" required>
+                            @error("variants.$key.value") <p class="error" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                        <button class="text-button danger" type="button" wire:click="removeVariant({{ $key }})" aria-label="Remove variant {{ $loop->iteration }}">Remove</button>
+                    </div>
+                @endforeach
+                <button class="text-button product-add" type="button" wire:click="addVariant">+ Add variant</button>
+            </div>
+
+            <div class="product-section">
                 <h3>Available options / sizes</h3>
                 <p class="muted">Add each available option or size separately.</p>
                 @error('options') <p class="error" role="alert">{{ $message }}</p> @enderror
