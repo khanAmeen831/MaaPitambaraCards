@@ -21,7 +21,7 @@ class ContactPageService
     {
         $this->authorize();
         $data = Validator::make($input, [
-            'content' => ['required', 'array:hero_label,hero_heading,hero_description,business_heading,business_description,bulk_heading,bulk_description,quote_link_text,form_heading,name_label,phone_label,email_label,message_label,submit_label,map_heading,map_description,map_query,reach_heading,address,phone,email,hours'],
+            'content' => ['required', 'array:hero_label,hero_heading,hero_description,business_heading,business_description,bulk_heading,bulk_description,quote_link_text,form_heading,name_label,phone_label,email_label,message_label,submit_label,map_heading,map_description,map_query,reach_heading,address,phone,email,hours,facebook_url,instagram_url,youtube_url,linkedin_url,whatsapp_url'],
             'content.hero_label' => ['required', 'string', 'max:100'],
             'content.hero_heading' => ['required', 'string', 'max:255'],
             'content.hero_description' => ['required', 'string', 'max:1000'],
@@ -53,6 +53,11 @@ class ContactPageService
             'content.phone' => ['required', 'string', 'max:30', 'regex:/^(?=(?:\D*\d){6})\+?[0-9][0-9 ()-]{5,29}$/'],
             'content.email' => ['required', 'string', 'email', 'max:254'],
             'content.hours' => ['required', 'string', 'max:255'],
+            'content.facebook_url' => ['nullable', 'string', 'url:https', 'max:2048'],
+            'content.instagram_url' => ['nullable', 'string', 'url:https', 'max:2048'],
+            'content.youtube_url' => ['nullable', 'string', 'url:https', 'max:2048'],
+            'content.linkedin_url' => ['nullable', 'string', 'url:https', 'max:2048'],
+            'content.whatsapp_url' => ['nullable', 'string', 'url:https', 'max:2048'],
         ])->validate();
 
         app(ContactPageRepository::class)->get();
