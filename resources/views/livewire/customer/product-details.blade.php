@@ -65,15 +65,20 @@
                                         @foreach ($variants as $variant)
                                             <label wire:key="product-variant-{{ bin2hex((string) $label) }}-{{ $loop->index }}" class="max-w-full cursor-pointer">
                                                 <input type="radio" name="variant-{{ bin2hex((string) $label) }}" value="{{ $variant['value'] }}" wire:model="selectedVariants.{{ bin2hex((string) $label) }}" class="peer sr-only">
-                                                <span class="block break-words rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brandDark peer-checked:border-brandGreen peer-checked:bg-green-50 peer-checked:text-brandGreen peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brandGreen">{{ $variant['value'] }}</span>
+                                                @if (strtolower(trim((string) $label)) === 'color')
+                                                    <span style="background-color: {{ $variant['value'] }}" class="block h-7 w-7 rounded-full border border-gray-300 peer-checked:ring-2 peer-checked:ring-brandGreen peer-checked:ring-offset-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brandGreen"></span>
+                                                    <span class="sr-only">{{ $variant['value'] }}</span>
+                                                @else
+                                                    <span class="block break-words rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-brandDark peer-checked:border-brandGreen peer-checked:bg-green-50 peer-checked:text-brandGreen peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brandGreen">{{ $variant['value'] }}</span>
+                                                @endif
                                             </label>
                                         @endforeach
                                     </div>
                                 </fieldset>
                             @endforeach
-                            @error('selectedVariants') <p role="alert" class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                            @error('selectedVariants') <p role="alert" class="mt-1 w-fit rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p> @enderror
                             @foreach ($errors->get('selectedVariants.*') as $variantErrors)
-                                @foreach ($variantErrors as $variantError) <p role="alert" class="mt-1 text-sm text-red-700">{{ $variantError }}</p> @endforeach
+                                @foreach ($variantErrors as $variantError) <p role="alert" class="mt-1 w-fit rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ $variantError }}</p> @endforeach
                             @endforeach
                         </section>
                     @endif
@@ -89,7 +94,7 @@
                             @endforeach
                         </div>
                     </fieldset>
-                    @error('option') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                    @error('option') <p role="alert" class="mt-1 w-fit rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p> @enderror
 
                     <section class="mt-6 hidden overflow-hidden rounded-2xl border border-[#e7ebe5]">
                         <h2 class="bg-[#edf4ed] px-5 py-4 text-sm font-bold">Bulk Quantity Pricing Tiers</h2>

@@ -44,7 +44,7 @@
                     <h2 class="font-bold text-brandLime">{{ $footerContact['reach_heading'] }}</h2>
                 </div>
                 <ul class="space-y-3 text-sm text-white/75 leading-relaxed">
-                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span>Maa Pitambara Cards, {{ $footerContact['address'] }}</span></li>
+                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span><b>Maa Pitambara Cards</b> <br>{{ $footerContact['address'] }}</span></li>
                     <li class="flex items-start gap-2"><span aria-hidden="true">📞</span><a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="hover:text-brandLime transition">{{ $footerContact['phone'] }}</a></li>
                     <li class="flex items-start gap-2"><span aria-hidden="true">✉️</span><a href="mailto:{{ str_replace('%40', '@', rawurlencode($footerContact['email'])) }}" class="break-all hover:text-brandLime transition">{{ $footerContact['email'] }}</a></li>
                     <li class="flex items-start gap-2"><span aria-hidden="true">🕒</span><span>{{ $footerContact['hours'] }}</span></li>
