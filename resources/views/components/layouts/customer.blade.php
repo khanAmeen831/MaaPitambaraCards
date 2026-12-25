@@ -18,8 +18,8 @@
 </head>
 <body id="page-top" class="antialiased min-h-screen flex flex-col">
     <div class="bg-gray-800 text-white">
-        <div class="max-w-7xl mx-auto flex flex-col items-center justify-between gap-2 px-4 py-2 sm:flex-row sm:px-6">
-            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="inline-flex items-center gap-2 text-sm hover:text-brandOrange">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 px-3 py-2 sm:px-6">
+            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs hover:text-brandOrange sm:gap-2 sm:text-sm">
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path d="M2.7 2.5a1.5 1.5 0 0 1 1.6-.35l2.4 1a1.5 1.5 0 0 1 .9 1.5l-.2 2.1a1.5 1.5 0 0 1-.8 1.2l-1.2.6a12.1 12.1 0 0 0 5.4 5.4l.6-1.2a1.5 1.5 0 0 1 1.2-.8l2.1-.2a1.5 1.5 0 0 1 1.5.9l1 2.4a1.5 1.5 0 0 1-.35 1.6l-1.3 1.3a2 2 0 0 1-1.9.55A17 17 0 0 1 2.15 5.7a2 2 0 0 1 .55-1.9L4 2.5Z"/>
                 </svg>
@@ -68,7 +68,7 @@
                         <li class="flex items-start gap-2">
                             <span aria-hidden="true">🌐</span>
                             <div class="min-w-0">
-                                <span class="mb-2 block">Social media</span>
+                                <span class="mb-2 block">Social Platform</span>
                                 @include('livewire.customer.partials.social-links', ['contact' => $footerContact])
                             </div>
                         </li>

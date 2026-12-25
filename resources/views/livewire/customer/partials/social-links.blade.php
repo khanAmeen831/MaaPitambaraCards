@@ -1,4 +1,4 @@
-<div class="flex flex-wrap items-center gap-2">
+<div class="flex flex-nowrap items-center gap-1 sm:gap-2">
     @foreach ([
         'facebook_url' => ['Facebook', 'f'],
         'instagram_url' => ['Instagram'],
@@ -7,7 +7,7 @@
         'whatsapp_url' => ['WhatsApp'],
     ] as $field => $socialLink)
         @if (filled($contact[$field] ?? null))
-            <a href="{{ $contact[$field] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $socialLink[0] }}" class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-sm font-bold text-brandOrange transition hover:bg-brandOrange hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <a href="{{ $contact[$field] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $socialLink[0] }}" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-brandOrange transition hover:bg-brandOrange hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-8 sm:w-8">
                 @if ($field === 'instagram_url')
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <rect x="3.25" y="3.25" width="17.5" height="17.5" rx="5.5" stroke="currentColor" stroke-width="2"/>
