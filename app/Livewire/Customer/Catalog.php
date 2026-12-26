@@ -19,14 +19,17 @@ class Catalog extends Component
     #[Locked]
     public ?int $subcategoryId = null;
 
+    public string $search = '';
+
     public function mount(?int $categoryId = null, ?int $subcategoryId = null): void
     {
         $this->categoryId = $categoryId;
         $this->subcategoryId = $subcategoryId;
+        $this->search = trim(request()->validate(['search' => ['nullable', 'string']])['search'] ?? '');
     }
 
     public function render()
     {
-        return view('livewire.customer.catalog', app(CatalogService::class)->listing($this->categoryId, $this->subcategoryId));
+        return view('livewire.customer.catalog', app(CatalogService::class)->listing($this->categoryId, $this->subcategoryId, $this->search));
     }
 }

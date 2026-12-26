@@ -89,6 +89,23 @@ class CustomerFrontendTest extends TestCase
         $this->get(route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]))->assertNotFound();
     }
 
+    public function test_catalog_products_are_sorted_by_subcategory_name_before_pagination(): void
+    {
+        $product = $this->product();
+        $earlierSubcategory = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
+        for ($i = 1; $i <= 11; $i++) {
+            $product->replicate()->fill(['sku' => 'IDENTITY-'.$i, 'name' => 'Identity product '.$i])->save();
+        }
+        $product->replicate()->fill([
+            'subcategory_id' => $earlierSubcategory->id, 'sku' => 'ACCESSORY-1', 'name' => 'Accessory product',
+        ])->save();
+
+        foreach ([route('customer.catalog'), route('customer.categories.show', $product->category_id)] as $url) {
+            $this->get($url)->assertOk()->assertSee('Accessory product')->assertDontSee('Custom card');
+            $this->get($url.'?page=2')->assertOk()->assertSee('Custom card')->assertDontSee('Accessory product');
+        }
+    }
+
     public function test_footer_lists_active_main_categories_with_links_to_category_pages(): void
     {
         $category = Category::create(['name' => 'Cards', 'is_active' => true]);
@@ -358,6 +375,39 @@ class CustomerFrontendTest extends TestCase
             && $mail->forOwner && $mail->hasTo('owner@example.test'));
         Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
             && ! $mail->forOwner && $mail->hasTo('test@example.test'));
+    }
+
+    public function test_quote_allows_other_category_without_email_and_skips_customer_confirmation(): void
+    {
+        Mail::fake();
+        config()->set('mail.owner_address', 'owner@example.test');
+
+        Livewire::test(Quote::class)
+            ->assertSee('<option value="other">Others</option>', false)
+            ->assertDontSee('Email address *')
+            ->set([
+                'name' => 'Test User',
+                'phone' => '1234567890',
+                'email' => 'not-an-email',
+                'category_id' => 'other',
+                'quantity' => '10',
+            ])
+            ->call('submit')
+            ->assertHasErrors(['email'])
+            ->assertHasNoErrors('category_id')
+            ->set('email', '')
+            ->call('submit')
+            ->assertHasNoErrors()
+            ->assertSee('submission has been saved');
+
+        $enquiry = DB::table('customer_enquiries')->where('type', 'quote')->firstOrFail();
+        $details = json_decode($enquiry->details, true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertNull($enquiry->email);
+        $this->assertSame('Others', $details['category_name']);
+        Mail::assertSentTimes(CustomerEnquirySubmitted::class, 1);
+        Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->forOwner
+            && $mail->hasTo('owner@example.test'));
     }
 
     public function test_product_requires_an_option_and_a_value_for_each_variant_label(): void

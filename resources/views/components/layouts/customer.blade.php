@@ -33,7 +33,17 @@
     <livewire:customer.navigation />
     <main class="flex-1">{{ $slot }}</main>
     <footer class="bg-brandDark text-white mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 lg:gap-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 lg:gap-x-16 lg:gap-y-12">
+            <div class="col-span-2 min-w-0 lg:col-span-1">
+                <div class="flex items-start justify-between gap-4 mb-5">
+                    <h2 class="font-bold text-brandLime">{{ $footerContact['reach_heading'] }}</h2>
+                </div>
+                <ul class="space-y-3 text-sm text-white/75 leading-relaxed">
+                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span><b>Maa Pitambara Cards</b> <br>{{ $footerContact['address'] }}</span></li>
+                    <li class="flex items-start gap-2"><span aria-hidden="true">📞</span><a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="hover:text-brandLime transition">{{ $footerContact['phone'] }}</a></li>
+                    <li class="flex items-start gap-2"><span aria-hidden="true">✉️</span><a href="mailto:{{ str_replace('%40', '@', rawurlencode($footerContact['email'])) }}" class="break-all hover:text-brandLime transition">{{ $footerContact['email'] }}</a></li>
+                </ul>
+            </div>
             <div class="min-w-0">
                 <h2 class="font-bold text-brandLime mb-5">Quick Links</h2>
                 <ul class="space-y-2.5 text-sm text-white/75">
@@ -50,16 +60,6 @@
                     @foreach ($footerCategories as $category)
                         <li><a href="{{ route('customer.categories.show', $category->id) }}" wire:navigate class="hover:text-brandLime transition">{{ $category->name }}</a></li>
                     @endforeach
-                </ul>
-            </div>
-            <div class="col-span-2 min-w-0 lg:col-span-1">
-                <div class="flex items-start justify-between gap-4 mb-5">
-                    <h2 class="font-bold text-brandLime">{{ $footerContact['reach_heading'] }}</h2>
-                </div>
-                <ul class="space-y-3 text-sm text-white/75 leading-relaxed">
-                    <li class="flex items-start gap-2"><span aria-hidden="true">📍</span><span><b>Maa Pitambara Cards</b> <br>{{ $footerContact['address'] }}</span></li>
-                    <li class="flex items-start gap-2"><span aria-hidden="true">📞</span><a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="hover:text-brandLime transition">{{ $footerContact['phone'] }}</a></li>
-                    <li class="flex items-start gap-2"><span aria-hidden="true">✉️</span><a href="mailto:{{ str_replace('%40', '@', rawurlencode($footerContact['email'])) }}" class="break-all hover:text-brandLime transition">{{ $footerContact['email'] }}</a></li>
                 </ul>
             </div>
             <div class="col-span-2 min-w-0 lg:col-span-1">
