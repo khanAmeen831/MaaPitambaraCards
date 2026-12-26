@@ -42,11 +42,21 @@ class CatalogRepository
             ->orderByDesc('id')->get();
     }
 
-    public function products(?int $categoryId = null, int $perPage = 12, ?int $subcategoryId = null): LengthAwarePaginator
+    public function products(?int $categoryId = null, int $perPage = 12, ?int $subcategoryId = null, string $search = ''): LengthAwarePaginator
     {
         return $this->visibleProducts()->when($categoryId, fn (Builder $query) => $query->where('category_id', $categoryId))
             ->when($subcategoryId, fn (Builder $query) => $query->where('subcategory_id', $subcategoryId))
-            ->orderByDesc('id')->paginate($perPage);
+            ->when($search !== '', fn (Builder $query) => $query->where(function (Builder $query) use ($search): void {
+                $term = '%'.$search.'%';
+                $query->where('products.name', 'like', $term)
+                    ->orWhere('products.sku', 'like', $term)
+                    ->orWhereHas('category', fn (Builder $categoryQuery) => $categoryQuery->where('categories.name', 'like', $term))
+                    ->orWhereHas('subcategory', fn (Builder $subcategoryQuery) => $subcategoryQuery->where('categories.name', 'like', $term));
+            }))
+            ->orderBy(Category::select('name')->whereColumn('categories.id', 'products.subcategory_id'))
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function featuredProducts(Collection $categories): \Illuminate\Support\Collection

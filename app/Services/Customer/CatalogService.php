@@ -35,16 +35,18 @@ class CatalogService
         return ['categories' => $catalog->categories(), 'subcategories' => $catalog->subcategories()->groupBy('parent_id')];
     }
 
-    public function listing(?int $categoryId, ?int $subcategoryId = null): array
+    public function listing(?int $categoryId, ?int $subcategoryId = null, string $search = ''): array
     {
         $catalog = app(CatalogRepository::class);
         $category = $categoryId ? $catalog->category($categoryId) : null;
+        $search = trim($search);
 
         return [
             'category' => $category,
             'subcategory' => $category && $subcategoryId ? $catalog->subcategory($category->id, $subcategoryId) : null,
             'categories' => $catalog->categories(),
-            'products' => $catalog->products($categoryId, 12, $subcategoryId),
+            'products' => $catalog->products($categoryId, 12, $subcategoryId, $search),
+            'search' => $search,
         ];
     }
 

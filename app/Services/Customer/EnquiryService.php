@@ -19,11 +19,18 @@ class EnquiryService
 {
     public function submit(string $type, array $input): array
     {
+        if ($type === 'quote' && blank($input['email'] ?? null)) {
+            $input['email'] = null;
+        }
+
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => $type === 'quote' ? ['nullable', 'email', 'max:255'] : ['required', 'email', 'max:255'],
         ];
+        $quoteCategoryRules = ($input['category_id'] ?? null) === 'other'
+            ? ['required', Rule::in(['other'])]
+            : ['required', 'integer'];
         $extra = match ($type) {
             'contact' => ['message' => ['required', 'string', 'max:10000']],
             'career' => [
@@ -39,7 +46,7 @@ class EnquiryService
             ],
             'quote' => [
                 'company' => ['nullable', 'string', 'max:255'],
-                'category_id' => ['required', 'integer'],
+                'category_id' => $quoteCategoryRules,
                 'quantity' => ['required', 'integer', 'min:1', 'max:100000000'],
                 'message' => ['nullable', 'string', 'max:10000'],
                 'attachment' => ['nullable', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:5120'],
@@ -56,15 +63,20 @@ class EnquiryService
         }
 
         if ($type === 'quote') {
-            $category = app(CatalogRepository::class)->categories()->firstWhere('id', (int) $data['category_id']);
-            if (! $category) {
-                throw ValidationException::withMessages(['category_id' => 'Choose an active category.']);
+            if ($data['category_id'] === 'other') {
+                $data['category_name'] = 'Others';
+            } else {
+                $category = app(CatalogRepository::class)->categories()->firstWhere('id', (int) $data['category_id']);
+                if (! $category) {
+                    throw ValidationException::withMessages(['category_id' => 'Choose an active category.']);
+                }
+                $data['category_name'] = $category->name;
             }
+
             $items = app(CatalogService::class)->quoteItems()['items'];
             if (collect($items)->contains(fn (array $item) => ! $item['available'])) {
                 throw ValidationException::withMessages(['cart' => 'Remove unavailable items from your quote list before submitting.']);
             }
-            $data['category_name'] = $category->name;
             $data['items'] = $items;
         }
 
@@ -99,7 +111,9 @@ class EnquiryService
         }
         if ($ownerEmail !== null) {
             Mail::to($ownerEmail)->send(new CustomerEnquirySubmitted($type, $data, true));
-            Mail::to($data['email'])->send(new CustomerEnquirySubmitted($type, $data, false));
+            if (filled($data['email'] ?? null)) {
+                Mail::to($data['email'])->send(new CustomerEnquirySubmitted($type, $data, false));
+            }
         }
 
         return ['message' => 'Thank you. Your submission has been saved.'];
