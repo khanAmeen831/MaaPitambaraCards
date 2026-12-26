@@ -49,6 +49,7 @@
                 'youtube_url' => ['YouTube URL', 2048, 'url', false],
                 'linkedin_url' => ['LinkedIn URL', 2048, 'url', false],
                 'whatsapp_url' => ['WhatsApp URL', 2048, 'url', false],
+                'google_maps_url' => ['Google Maps review URL', 2048, 'url', false],
             ],
         ] as $section => $fields)
             <section class="card" wire:key="contact-section-{{ $loop->index }}">
@@ -56,7 +57,7 @@
                 @if ($section === 'Map')
                     <p class="muted">Enter a location or address, or paste a Google Maps embed URL. Update the description to match the map.</p>
                 @elseif ($section === 'Social media links')
-                    <p class="muted">Add an HTTPS link for each platform. Leave a field blank to hide that icon from the website header.</p>
+                    <p class="muted">Add an HTTPS link for each platform. For Google Maps, use your place or review link. Leave a field blank to hide that link from the website header and footer.</p>
                 @endif
                 <div class="slider-fields">
                     @foreach ($fields as $field => $definition)

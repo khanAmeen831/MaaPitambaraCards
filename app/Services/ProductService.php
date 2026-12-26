@@ -81,7 +81,8 @@ class ProductService
             }
         }
 
-        $data = Validator::make($input, [
+        $existingVariants = $id === null ? [] : ($products->findOrFail($id)->variants ?? []);
+        $rules = [
             'category_id' => ['required', 'integer', 'min:1'],
             'subcategory_id' => ['required', 'integer', 'min:1'],
             'sku' => ['required', 'string', 'max:100'],
@@ -92,9 +93,11 @@ class ProductService
             'specifications.*.label' => ['required', 'string', 'max:255'],
             'specifications.*.value' => ['required', 'string', 'max:1000'],
             'variants' => ['array'],
-            'variants.*' => ['required', 'array:label,value'],
+            'variants.*' => ['required', 'array:label,value,image'],
             'variants.*.label' => ['required', 'string', 'max:255'],
             'variants.*.value' => ['required', 'string', 'max:1000'],
+            'variants.*.image' => ['nullable', 'string', 'max:2048'],
+            'variantImages' => ['array'],
             'options' => ['required', 'array', 'min:1'],
             'options.*' => ['required', 'string', 'max:255'],
             'pricing_tiers' => ['required', 'array', 'min:1'],
@@ -106,19 +109,54 @@ class ProductService
             'images.*' => ['required', 'image', 'max:5120'],
             'removed_image_ids' => ['array'],
             'removed_image_ids.*' => ['integer', 'distinct', 'min:1'],
-        ])->validate();
+        ];
+        foreach (is_array($input['variants'] ?? null) ? $input['variants'] : [] as $key => $variant) {
+            if ((! is_int($key) && ! ctype_digit((string) $key)) || ! is_array($variant)) {
+                continue;
+            }
+
+            $existingVariant = $existingVariants[$key] ?? null;
+            $isUnchangedVariant = is_array($existingVariant)
+                && ($existingVariant['label'] ?? null) === ($variant['label'] ?? null)
+                && ($existingVariant['value'] ?? null) === ($variant['value'] ?? null);
+            $rules["variantImages.$key"] = $isUnchangedVariant
+                ? ['nullable', 'image', 'max:5120']
+                : ['required', 'image', 'max:5120'];
+        }
+
+        $data = Validator::make($input, $rules)->validate();
+        foreach (array_keys($data['variantImages'] ?? []) as $key) {
+            if (! array_key_exists($key, $data['variants'] ?? [])) {
+                throw ValidationException::withMessages(['variantImages' => 'Remove images for deleted variants before saving.']);
+            }
+        }
 
         $paths = [];
+        $imagePaths = [];
+        $variantImagePaths = [];
         try {
             foreach ($data['images'] ?? [] as $image) {
                 $path = $image->storePublicly('products', 'public');
                 if ($path === false) {
                     throw new RuntimeException('Unable to store a product image.');
                 }
+                $imagePaths[] = $path;
                 $paths[] = $path;
             }
 
-            $removedPaths = $products->transaction(function () use ($products, $id, $data, $paths): array {
+            foreach ($data['variantImages'] ?? [] as $key => $image) {
+                if ($image === null) {
+                    continue;
+                }
+                $path = $image->storePublicly('products', 'public');
+                if ($path === false) {
+                    throw new RuntimeException('Unable to store a variant image.');
+                }
+                $variantImagePaths[$key] = $path;
+                $paths[] = $path;
+            }
+
+            $removedPaths = $products->transaction(function () use ($products, $id, $data, $imagePaths, $variantImagePaths): array {
                 $categories = app(CategoryRepository::class);
                 $category = $categories->findParentForUpdate((int) $data['category_id']);
                 $subcategory = $categories->findParentForUpdate((int) $data['subcategory_id']);
@@ -139,12 +177,40 @@ class ProductService
                 if (count($removedIds) !== ($removedImages?->count() ?? 0)) {
                     throw ValidationException::withMessages(['images' => 'One or more selected images are no longer available.']);
                 }
-                if (($existingImages?->count() ?? 0) - count($removedIds) + count($paths) < 1) {
-                    throw ValidationException::withMessages(['images' => 'Add at least one product image.']);
+
+                $existingVariants = $product?->variants ?? [];
+                $variantAttributes = [];
+                foreach ($data['variants'] ?? [] as $key => $variant) {
+                    $existingVariant = $existingVariants[$key] ?? null;
+                    $isUnchangedVariant = is_array($existingVariant)
+                        && ($existingVariant['label'] ?? null) === $variant['label']
+                        && ($existingVariant['value'] ?? null) === $variant['value'];
+                    if (! $isUnchangedVariant && ! isset($variantImagePaths[$key])) {
+                        throw ValidationException::withMessages(["variantImages.$key" => 'Upload an image for each new or changed variant.']);
+                    }
+
+                    $imagePath = $variantImagePaths[$key] ?? ($isUnchangedVariant ? ($existingVariant['image'] ?? null) : null);
+                    $variantAttributes[] = ['label' => $variant['label'], 'value' => $variant['value']];
+                    if (is_string($imagePath) && $imagePath !== '') {
+                        $variantAttributes[array_key_last($variantAttributes)]['image'] = $imagePath;
+                    }
+                }
+                $hasProductImage = ($existingImages?->count() ?? 0) - count($removedIds) + count($imagePaths) > 0;
+                $hasVariantImage = collect($variantAttributes)->contains(
+                    fn (array $variant): bool => is_string($variant['image'] ?? null) && $variant['image'] !== '',
+                );
+                if (! $hasProductImage && ! $hasVariantImage) {
+                    throw ValidationException::withMessages(['images' => 'Add at least one product image or variant image.']);
                 }
 
+                $oldVariantImagePaths = collect($existingVariants)->pluck('image')
+                    ->filter(fn ($path): bool => is_string($path) && $path !== '')->unique();
+                $keptVariantImagePaths = collect($variantAttributes)->pluck('image')
+                    ->filter(fn ($path): bool => is_string($path) && $path !== '')->unique();
+                $removedVariantPaths = $oldVariantImagePaths->diff($keptVariantImagePaths)->values()->all();
+
                 $attributes = collect($data)->only(['category_id', 'subcategory_id', 'sku', 'name', 'description', 'specifications', 'options', 'pricing_tiers'])->all();
-                $attributes['variants'] = array_values($data['variants'] ?? []);
+                $attributes['variants'] = $variantAttributes;
                 foreach (['specifications', 'options', 'pricing_tiers'] as $field) {
                     $attributes[$field] = array_values($attributes[$field]);
                 }
@@ -154,9 +220,9 @@ class ProductService
                     $products->update($product, $attributes);
                     $products->removeImages($product, $removedIds);
                 }
-                $products->addImages($product, $paths);
+                $products->addImages($product, $imagePaths);
 
-                return $removedImages?->pluck('path')->all() ?? [];
+                return array_values(array_unique(array_merge($removedImages?->pluck('path')->all() ?? [], $removedVariantPaths)));
             });
         } catch (Throwable $exception) {
             foreach ($paths as $path) {
@@ -185,9 +251,25 @@ class ProductService
     {
         $this->authorize();
         $products = app(ProductRepository::class);
-        $products->delete($products->findOrFail($id));
+        $product = $products->findOrFail($id);
+        $imagePaths = $product->images->pluck('path')
+            ->merge(collect($product->variants ?? [])->pluck('image'))
+            ->filter(fn ($path): bool => is_string($path) && $path !== '')
+            ->unique();
+        $products->delete($product);
 
-        return ['message' => 'Product deleted.'];
+        $failed = false;
+        foreach ($imagePaths as $path) {
+            if (! Storage::disk('public')->delete($path)) {
+                Log::error('Failed to remove deleted product image.', ['path' => $path]);
+                $failed = true;
+            }
+        }
+
+        return [
+            'message' => $failed ? 'Product deleted, but some images could not be removed.' : 'Product deleted.',
+            'warning' => $failed,
+        ];
     }
 
     private function authorize(): array

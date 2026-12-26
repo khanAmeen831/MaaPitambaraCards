@@ -135,9 +135,30 @@ class CustomerFrontendTest extends TestCase
             ->assertDontSee('<Color>', false)->assertDontSee('<Red>', false);
     }
 
+    public function test_variant_selection_exposes_its_image_to_the_product_gallery(): void
+    {
+        $product = $this->product();
+        $product->update(['variants' => [
+            ['label' => 'Color', 'value' => 'Red', 'image' => 'products/card-red.jpg'],
+            ['label' => 'Color', 'value' => 'Blue', 'image' => 'products/card-blue.jpg'],
+        ]]);
+
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()
+            ->assertSee('variant-image-selected', false)
+            ->assertSee('data-variant-image="/storage/products/card-red.jpg"', false)
+            ->assertSee('data-variant-image="/storage/products/card-blue.jpg"', false)
+            ->assertSee('x-show="variantImage === $el.dataset.variantImage"', false);
+    }
+
     public function test_product_details_show_only_other_visible_products_in_the_same_category(): void
     {
         $product = $this->product();
+        $sameSubcategoryProduct = $product->replicate()->fill([
+            'sku' => 'SAME-SUBCATEGORY', 'name' => 'Same subcategory product',
+        ]);
+        $sameSubcategoryProduct->save();
+
         $otherSubcategory = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
         $related = $product->replicate()->fill([
             'sku' => 'RELATED', 'name' => 'Related accessory', 'subcategory_id' => $otherSubcategory->id,
@@ -161,9 +182,10 @@ class CustomerFrontendTest extends TestCase
         $deleted->save();
         $deleted->delete();
 
-        $this->get(route('customer.products.show', $product->id))
+        $response = $this->get(route('customer.products.show', $product->id))
             ->assertOk()
             ->assertSee('w-full px-4 py-8 sm:px-6 sm:py-12', false)
+            ->assertSeeInOrder(['Related Products', 'Same subcategory product', 'Explore Other Products', 'Related accessory'])
             ->assertSee('Explore Other Products')
             ->assertSee('Related accessory')
             ->assertSee('SKU: RELATED', false)
@@ -176,6 +198,37 @@ class CustomerFrontendTest extends TestCase
             ->assertDontSee('Unrelated gift')
             ->assertDontSee('Hidden accessory')
             ->assertDontSee('Deleted accessory');
+
+        $this->assertSame(1, substr_count(
+            $response->getContent(),
+            'href="'.route('customer.products.show', $sameSubcategoryProduct->id).'"'
+        ));
+    }
+
+    public function test_related_products_only_include_visible_products_from_the_same_subcategory(): void
+    {
+        $product = $this->product();
+        $sameSubcategoryProduct = $product->replicate()->fill([
+            'sku' => 'SAME-SUBCATEGORY', 'name' => 'Same subcategory product',
+        ]);
+        $sameSubcategoryProduct->save();
+
+        $otherSubcategory = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
+        $product->replicate()->fill([
+            'sku' => 'OTHER-SUBCATEGORY', 'name' => 'Other subcategory product', 'subcategory_id' => $otherSubcategory->id,
+        ])->save();
+        $inactiveSubcategory = Category::create(['name' => 'Inactive', 'parent_id' => $product->category_id, 'is_active' => false]);
+        $product->replicate()->fill([
+            'sku' => 'INACTIVE-SUBCATEGORY', 'name' => 'Inactive subcategory product', 'subcategory_id' => $inactiveSubcategory->id,
+        ])->save();
+
+        $relatedProductIds = app(CatalogService::class)->show($product->id)['subcategoryRelatedProducts']->modelKeys();
+
+        $this->assertSame([$sameSubcategoryProduct->id], $relatedProductIds);
+        $this->get(route('customer.products.show', $product->id))
+            ->assertOk()
+            ->assertSeeInOrder(['Related Products', 'Same subcategory product', 'Explore Other Products'])
+            ->assertDontSee('Inactive subcategory product');
     }
 
     public function test_related_products_are_limited_to_four_and_hidden_when_none_exist(): void
@@ -184,11 +237,15 @@ class CustomerFrontendTest extends TestCase
 
         $this->get(route('customer.products.show', $product->id))
             ->assertOk()
+            ->assertDontSee('Related Products')
             ->assertDontSee('Explore Other Products');
 
+        $otherSubcategory = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
         $relatedProducts = collect();
         for ($i = 1; $i <= 5; $i++) {
-            $related = $product->replicate()->fill(['sku' => "RELATED-$i", 'name' => "Related product $i"]);
+            $related = $product->replicate()->fill([
+                'sku' => "RELATED-$i", 'name' => "Related product $i", 'subcategory_id' => $otherSubcategory->id,
+            ]);
             $related->save();
             $relatedProducts->push($related);
         }
@@ -200,6 +257,18 @@ class CustomerFrontendTest extends TestCase
             fn (Product $related): bool => str_contains($response->getContent(), 'href="'.route('customer.products.show', $related->id).'"')
         );
         $this->assertCount(4, $visibleProducts);
+    }
+
+    public function test_subcategory_related_products_are_limited_to_four(): void
+    {
+        $product = $this->product();
+        for ($i = 1; $i <= 5; $i++) {
+            $product->replicate()->fill(['sku' => "SAME-SUBCATEGORY-$i", 'name' => "Same subcategory product $i"])->save();
+        }
+
+        $relatedProducts = app(CatalogService::class)->show($product->id)['subcategoryRelatedProducts'];
+
+        $this->assertCount(4, $relatedProducts);
     }
 
     public function test_home_shows_up_to_six_visible_products_per_category(): void
@@ -295,7 +364,7 @@ class CustomerFrontendTest extends TestCase
     {
         $product = $this->product();
         $product->update(['variants' => [
-            ['label' => 'Color', 'value' => 'Red'],
+            ['label' => 'Color', 'value' => 'Red', 'image' => 'products/red.png'],
             ['label' => 'Color', 'value' => 'Blue'],
             ['label' => 'Size', 'value' => 'Large'],
         ]]);

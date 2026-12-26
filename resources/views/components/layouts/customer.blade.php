@@ -18,14 +18,16 @@
 </head>
 <body id="page-top" class="antialiased min-h-screen flex flex-col">
     <div class="bg-gray-800 text-white">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 px-3 py-2 sm:px-6">
-            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs hover:text-brandOrange sm:gap-2 sm:text-sm">
-                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M2.7 2.5a1.5 1.5 0 0 1 1.6-.35l2.4 1a1.5 1.5 0 0 1 .9 1.5l-.2 2.1a1.5 1.5 0 0 1-.8 1.2l-1.2.6a12.1 12.1 0 0 0 5.4 5.4l.6-1.2a1.5 1.5 0 0 1 1.2-.8l2.1-.2a1.5 1.5 0 0 1 1.5.9l1 2.4a1.5 1.5 0 0 1-.35 1.6l-1.3 1.3a2 2 0 0 1-1.9.55A17 17 0 0 1 2.15 5.7a2 2 0 0 1 .55-1.9L4 2.5Z"/>
-                </svg>
-                <span>{{ $footerContact['phone'] }}</span>
-            </a>
-            @include('livewire.customer.partials.social-links', ['contact' => $footerContact])
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:flex-nowrap sm:px-6">
+            <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+                @include('livewire.customer.partials.social-links', ['contact' => $footerContact])
+                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $footerContact['phone']) }}" class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-brandOrange px-2 py-1 text-[11px] font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm">
+                    <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path d="M2.7 2.5a1.5 1.5 0 0 1 1.6-.35l2.4 1a1.5 1.5 0 0 1 .9 1.5l-.2 2.1a1.5 1.5 0 0 1-.8 1.2l-1.2.6a12.1 12.1 0 0 0 5.4 5.4l.6-1.2a1.5 1.5 0 0 1 1.2-.8l2.1-.2a1.5 1.5 0 0 1 1.5.9l1 2.4a1.5 1.5 0 0 1-.35 1.6l-1.3 1.3a2 2 0 0 1-1.9.55A17 17 0 0 1 2.15 5.7a2 2 0 0 1 .55-1.9L4 2.5Z"/>
+                    </svg>
+                    <span>Call Us</span>
+                </a>
+            </div>
         </div>
     </div>
     <livewire:customer.navigation />
@@ -64,7 +66,7 @@
                 <h2 class="font-bold text-brandLime mb-5">Support</h2>
                 <ul class="space-y-3 text-sm text-white/75 leading-relaxed">
                     <li class="flex items-start gap-2"><span aria-hidden="true">🕒</span><span>{{ $footerContact['hours'] }}</span></li>
-                    @if (filled($footerContact['facebook_url'] ?? null) || filled($footerContact['instagram_url'] ?? null) || filled($footerContact['youtube_url'] ?? null) || filled($footerContact['linkedin_url'] ?? null) || filled($footerContact['whatsapp_url'] ?? null))
+                    @if (filled($footerContact['facebook_url'] ?? null) || filled($footerContact['instagram_url'] ?? null) || filled($footerContact['youtube_url'] ?? null) || filled($footerContact['linkedin_url'] ?? null) || filled($footerContact['whatsapp_url'] ?? null) || filled($footerContact['google_maps_url'] ?? null))
                         <li class="flex items-start gap-2">
                             <span aria-hidden="true">🌐</span>
                             <div class="min-w-0">

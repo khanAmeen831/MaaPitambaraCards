@@ -87,10 +87,10 @@
 
             <div class="product-section">
                 <h3>Variants (optional)</h3>
-                <p class="muted">Add each variant value separately. Use the same label to group choices, such as Color: Red and Color: Blue.</p>
+                <p class="muted">Add each variant value separately and upload its image. Use the same label to group choices, such as Color: Red and Color: Blue. Existing images are kept unless replaced.</p>
                 @error('variants') <p class="error" role="alert">{{ $message }}</p> @enderror
                 @foreach ($variants as $key => $variant)
-                    <div class="product-row product-row-two" wire:key="variant-{{ $formKey }}-{{ $key }}">
+                    <div class="product-row product-row-three" wire:key="variant-{{ $formKey }}-{{ $key }}">
                         <div class="field">
                             <label for="variant-label-{{ $key }}">Variant label</label>
                             <input id="variant-label-{{ $key }}" wire:model="variants.{{ $key }}.label" maxlength="255" required>
@@ -100,6 +100,23 @@
                             <label for="variant-value-{{ $key }}">Variant value</label>
                             <input id="variant-value-{{ $key }}" wire:model="variants.{{ $key }}.value" maxlength="1000" required>
                             @error("variants.$key.value") <p class="error" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="field">
+                            <label for="variant-image-{{ $key }}">Variant image</label>
+                            <input id="variant-image-{{ $key }}" type="file" wire:model="variantImages.{{ $key }}" accept="image/*">
+                            <p class="muted slider-help">Required for new or changed variants; leave blank to keep the current image.</p>
+                            <p class="muted slider-help" wire:loading wire:target="variantImages.{{ $key }}">Uploading variant image...</p>
+                            @error("variantImages.$key") <p class="error" role="alert">{{ $message }}</p> @enderror
+                            @if ($variantImages[$key] ?? null)
+                                <p class="muted slider-help">New image selected: {{ $variantImages[$key]->getClientOriginalName() }}</p>
+                            @elseif (! empty($variant['image']))
+                                <div class="product-image-list">
+                                    <div class="product-image-item">
+                                        <img src="{{ asset('storage/'.$variant['image']) }}" alt="Current image for {{ $variant['label'] }} {{ $variant['value'] }}">
+                                        <span class="muted">Current variant image</span>
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                         <button class="text-button danger" type="button" wire:click="removeVariant({{ $key }})" aria-label="Remove variant {{ $loop->iteration }}">Remove</button>
                     </div>
@@ -156,7 +173,7 @@
                 <div class="field">
                     <label for="product-images">Upload images</label>
                     <input id="product-images" type="file" wire:model="images" accept="image/*" multiple>
-                    <p class="muted slider-help">At least one image is required. Each image may be up to 5 MB; SVG files are not supported.</p>
+                    <p class="muted slider-help">Add at least one product image or variant image. Each image may be up to 5 MB; SVG files are not supported.</p>
                     <p class="muted slider-help" wire:loading wire:target="images">Uploading images...</p>
                     @error('images') <p class="error" role="alert">{{ $message }}</p> @enderror
                     @foreach ($errors->get('images.*') as $imageErrors)

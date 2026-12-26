@@ -36,7 +36,7 @@ class Products extends Component
         if ($page->currentPage() > $page->lastPage()) {
             $this->setPage($page->lastPage());
         }
-        $this->warning = false;
+        $this->warning = $result['warning'];
         $this->message = $result['message'];
     }
 

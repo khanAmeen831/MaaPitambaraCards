@@ -33,7 +33,8 @@ class ContactPageManagementTest extends TestCase
         $this->admin();
         $this->get(route('admin.settings.contact'))->assertOk()
             ->assertSee('Contact page')->assertSee('Settings')
-            ->assertSee('Social media links')->assertSee('Facebook URL');
+            ->assertSee('Social media links')->assertSee('Facebook URL')
+            ->assertSee('Google Maps review URL');
         Livewire::test(ContactSettings::class)
             ->set('content.hero_label', 'Talk to us')
             ->set('content.hero_heading', 'Contact our team')
@@ -62,6 +63,7 @@ class ContactPageManagementTest extends TestCase
             ->set('content.youtube_url', 'https://youtube.example/mpc')
             ->set('content.linkedin_url', 'https://linkedin.example/mpc')
             ->set('content.whatsapp_url', 'https://wa.me/919876543210')
+            ->set('content.google_maps_url', 'https://maps.google.com/?cid=123')
             ->call('save')->assertHasNoErrors()->assertSee('Contact page updated.');
 
         $this->get(route('customer.contact'))->assertOk()
@@ -83,12 +85,15 @@ class ContactPageManagementTest extends TestCase
                 ->assertSee('href="https://youtube.example/mpc" target="_blank" rel="noopener noreferrer"', false)
                 ->assertSee('href="https://linkedin.example/mpc" target="_blank" rel="noopener noreferrer"', false)
                 ->assertSee('href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer"', false)
+                ->assertSee('href="https://maps.google.com/?cid=123" target="_blank" rel="noopener noreferrer"', false)
+                ->assertSee('aria-label="Rate us on Google Maps"', false)
                 ->assertSee('Support')->assertSeeInOrder(['Support', 'Monday to Friday'])
                 ->assertSee('aria-label="Back to top"', false)
                 ->assertSee('@scroll.window.throttle.100ms', false);
 
-            $response->assertSee('Social media');
+            $response->assertSee('Social Platform');
             $this->assertSame(2, substr_count($response->getContent(), 'href="https://facebook.example/mpc"'));
+            $this->assertSame(2, substr_count($response->getContent(), 'href="https://maps.google.com/?cid=123"'));
         }
     }
 
@@ -104,7 +109,8 @@ class ContactPageManagementTest extends TestCase
             ->set('content.map_query', '')
             ->set('content.facebook_url', 'javascript:alert(1)')
             ->set('content.instagram_url', 'http://instagram.example/mpc')
-            ->call('save')->assertHasErrors(['content.hero_heading', 'content.phone', 'content.email', 'content.map_query', 'content.facebook_url', 'content.instagram_url']);
+            ->set('content.google_maps_url', 'javascript:alert(1)')
+            ->call('save')->assertHasErrors(['content.hero_heading', 'content.phone', 'content.email', 'content.map_query', 'content.facebook_url', 'content.instagram_url', 'content.google_maps_url']);
         Livewire::test(ContactSettings::class)->set('content.phone', 'javascript:123')
             ->call('save')->assertHasErrors(['content.phone']);
         Livewire::test(ContactSettings::class)->set('content.map_query', 'https://example.test/map')

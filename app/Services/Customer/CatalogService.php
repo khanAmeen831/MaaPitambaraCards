@@ -53,7 +53,16 @@ class CatalogService
         $catalog = app(CatalogRepository::class);
         $product = $catalog->product($id);
 
-        return ['product' => $product, 'relatedProducts' => $catalog->relatedProducts($product)];
+        return [
+            'product' => $product,
+            'variantImages' => collect($product->variants ?? [])
+                ->pluck('image')
+                ->filter(fn ($path): bool => is_string($path) && $path !== '')
+                ->unique()
+                ->values(),
+            'subcategoryRelatedProducts' => $catalog->subcategoryRelatedProducts($product),
+            'relatedProducts' => $catalog->relatedProducts($product),
+        ];
     }
 
     public function addToQuote(int $id, string $option, array $selectedVariants = []): array
@@ -84,7 +93,7 @@ class CatalogService
             if ($variant === null) {
                 throw ValidationException::withMessages(['selectedVariants' => 'A selected variant is no longer available. Please choose again.']);
             }
-            $variants[] = $variant;
+            $variants[] = ['label' => $variant['label'], 'value' => $variant['value']];
         }
 
         $cart = session('customer_quote_cart', []);
