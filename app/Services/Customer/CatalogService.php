@@ -45,6 +45,7 @@ class CatalogService
             'category' => $category,
             'subcategory' => $category && $subcategoryId ? $catalog->subcategory($category->id, $subcategoryId) : null,
             'categories' => $catalog->categories(),
+            'subcategories' => $category ? $catalog->subcategories($category->id) : collect(),
             'products' => $catalog->products($categoryId, 12, $subcategoryId, $search),
             'search' => $search,
         ];

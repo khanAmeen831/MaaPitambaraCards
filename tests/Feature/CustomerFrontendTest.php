@@ -67,6 +67,19 @@ class CustomerFrontendTest extends TestCase
         $this->get(route('customer.categories.show', $product->category_id))->assertNotFound();
     }
 
+    public function test_customer_pages_include_the_accessible_theme_switch_and_assets(): void
+    {
+        $product = $this->product();
+
+        foreach ([route('customer.home'), route('customer.categories.show', $product->category_id), route('customer.contact')] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('data-theme-toggle aria-label="Dark mode" aria-pressed="false"', false)
+                ->assertSee('src="'.asset('customer/theme.js').'"', false)
+                ->assertSee('href="'.asset('customer/theme.css').'"', false);
+        }
+    }
+
     public function test_navigation_shows_active_categories_and_subcategories_and_filters_products(): void
     {
         $product = $this->product();
@@ -87,6 +100,51 @@ class CustomerFrontendTest extends TestCase
         $this->get(route('customer.subcategories.show', [$product->category_id, $other->id]))->assertNotFound();
         $product->subcategory->delete();
         $this->get(route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]))->assertNotFound();
+    }
+
+    public function test_catalog_shows_only_the_selected_categorys_active_subcategories(): void
+    {
+        $product = $this->product();
+        $other = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
+        Category::create(['name' => 'Hidden', 'parent_id' => $product->category_id, 'is_active' => false]);
+        $deleted = Category::create(['name' => 'Deleted', 'parent_id' => $product->category_id, 'is_active' => true]);
+        $deleted->delete();
+        $anotherCategory = Category::create(['name' => 'Gifts', 'is_active' => true]);
+        Category::create(['name' => 'Mugs', 'parent_id' => $anotherCategory->id, 'is_active' => true]);
+
+        $response = $this->get(route('customer.categories.show', $product->category_id))->assertOk();
+
+        $this->assertMatchesRegularExpression('/<nav aria-label="Subcategories".*?<\/nav>/s', $response->getContent());
+        preg_match('/<nav aria-label="Subcategories".*?<\/nav>/s', $response->getContent(), $matches);
+        $this->assertStringContainsString(route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]), $matches[0]);
+        $this->assertStringContainsString(route('customer.subcategories.show', [$product->category_id, $other->id]), $matches[0]);
+        $this->assertStringNotContainsString('Hidden', $matches[0]);
+        $this->assertStringNotContainsString('Deleted', $matches[0]);
+        $this->assertStringNotContainsString('Mugs', $matches[0]);
+        $this->assertMatchesRegularExpression('/aria-current="page"[^>]*>All Cards<\/a>/', $matches[0]);
+        $this->get(route('customer.catalog'))->assertOk()->assertDontSee('aria-label="Subcategories"', false);
+        $otherResponse = $this->get(route('customer.categories.show', $anotherCategory->id))->assertOk();
+        $this->assertMatchesRegularExpression('/<nav aria-label="Subcategories"[^>]*>.*?Mugs.*?<\/nav>/s', $otherResponse->getContent());
+    }
+
+    public function test_subcategory_navigation_keeps_the_selected_subcategory_and_filters_products(): void
+    {
+        $product = $this->product();
+        $other = Category::create(['name' => 'Accessories', 'parent_id' => $product->category_id, 'is_active' => true]);
+        $product->replicate()->fill(['sku' => 'CARD-2', 'name' => 'Accessory product', 'subcategory_id' => $other->id])->save();
+        $url = route('customer.subcategories.show', [$product->category_id, $product->subcategory_id]);
+
+        $response = $this->get($url)->assertOk()->assertSee('Custom card')->assertDontSee('Accessory product');
+
+        $this->assertMatchesRegularExpression('/<nav aria-label="Subcategories".*?<\/nav>/s', $response->getContent());
+        preg_match('/<nav aria-label="Subcategories".*?<\/nav>/s', $response->getContent(), $matches);
+        $this->assertMatchesRegularExpression('/aria-current="page"[^>]*>Identity<\/a>/', $matches[0]);
+        $this->assertStringContainsString(route('customer.categories.show', $product->category_id), $matches[0]);
+        $this->assertStringContainsString(route('customer.subcategories.show', [$product->category_id, $other->id]), $matches[0]);
+
+        $this->get(route('customer.categories.show', ['categoryId' => $product->category_id, 'search' => 'card']))
+            ->assertOk()
+            ->assertSee(route('customer.subcategories.show', ['categoryId' => $product->category_id, 'subcategoryId' => $other->id, 'search' => 'card']), false);
     }
 
     public function test_catalog_products_are_sorted_by_subcategory_name_before_pagination(): void

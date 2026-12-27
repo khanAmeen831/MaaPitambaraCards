@@ -22,9 +22,10 @@ class CatalogRepository
         return Category::whereNull('parent_id')->where('is_active', true)->findOrFail($id);
     }
 
-    public function subcategories(): Collection
+    public function subcategories(?int $categoryId = null): Collection
     {
         return Category::whereNotNull('parent_id')->where('is_active', true)
+            ->when($categoryId !== null, fn (Builder $query) => $query->where('parent_id', $categoryId))
             ->whereHas('parent', fn (Builder $query) => $query
                 ->whereNull('deleted_at')->whereNull('parent_id')->where('is_active', true))
             ->orderBy('name')->get();

@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Maa Pitambara Cards | Corporate Printing &amp; ID Studio</title>
     <link rel="icon" type="image/webp" href="{{ asset('customer/logo.webp') }}">
+    <script src="{{ asset('customer/theme.js') }}"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -14,6 +15,7 @@
     <script src="{{ asset('customer/hero.js') }}"></script>
     <script src="{{ asset('customer/testimonials.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('customer/styles.css') }}">
+    <link rel="stylesheet" href="{{ asset('customer/theme.css') }}">
     <style>[x-cloak] { display: none !important; }</style>
 </head>
 <body id="page-top" class="antialiased min-h-screen flex flex-col">
@@ -27,6 +29,15 @@
                     </svg>
                     <span>Call Us</span>
                 </a>
+                <button type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false" title="Dark mode" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/50 text-white transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    <svg data-theme-icon="dark" class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <svg data-theme-icon="light" class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
             </div>
         </div>
     </div>
