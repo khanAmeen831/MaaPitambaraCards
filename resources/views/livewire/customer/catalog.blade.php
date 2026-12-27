@@ -64,7 +64,23 @@
         </div>
     </section>
     <section class="w-full px-3 py-12 sm:px-4">
-        <div class="flex flex-wrap gap-2 mb-8"><a href="{{ route('customer.catalog') }}" wire:navigate class="px-4 py-2 rounded-full bg-white border text-sm font-semibold">All</a>@foreach ($categories as $item)<a href="{{ route('customer.categories.show', $item->id) }}" wire:navigate class="px-4 py-2 rounded-full border text-sm font-semibold {{ $category?->id === $item->id ? 'bg-brandGreen text-white' : 'bg-white' }}">{{ $item->name }}</a>@endforeach</div>
+        <div class="mb-8 flex flex-wrap gap-2">
+            <a href="{{ route('customer.catalog') }}" wire:navigate class="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-brandDark transition-colors hover:border-brandGreen hover:bg-brandGreen hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen">All</a>
+            @foreach ($categories as $item)
+                <a href="{{ route('customer.categories.show', $item->id) }}" wire:navigate wire:key="category-{{ $item->id }}" class="rounded-full border px-4 py-2 text-sm font-semibold transition-colors hover:border-brandGreen hover:bg-brandGreen hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandGreen {{ $category?->id === $item->id ? 'border-brandGreen bg-brandGreen text-white hover:bg-brandDark' : 'border-gray-300 bg-white text-brandDark' }}">{{ $item->name }}</a>
+            @endforeach
+        </div>
+        @if ($category && $subcategories->isNotEmpty())
+            <div class="mb-8 rounded-xl border border-gray-200 bg-white p-4">
+                <p class="mb-3 text-xs font-bold uppercase tracking-wider text-gray-500">Subcategories</p>
+                <nav aria-label="Subcategories" class="flex flex-wrap gap-2">
+                    <a href="{{ route('customer.categories.show', ['categoryId' => $category->id, 'search' => $search ?: null]) }}" wire:navigate @if (! $subcategory) aria-current="page" @endif class="rounded-md border px-4 py-2 text-sm font-semibold transition-colors hover:border-brandOrange hover:bg-brandOrange hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange {{ ! $subcategory ? 'border-brandDark bg-brandDark text-white' : 'border-gray-200 bg-brandSurface text-brandDark' }}">All {{ $category->name }}</a>
+                    @foreach ($subcategories as $item)
+                        <a href="{{ route('customer.subcategories.show', ['categoryId' => $category->id, 'subcategoryId' => $item->id, 'search' => $search ?: null]) }}" wire:navigate wire:key="subcategory-{{ $item->id }}" @if ($subcategory?->id === $item->id) aria-current="page" @endif class="rounded-md border px-4 py-2 text-sm font-semibold transition-colors hover:border-brandOrange hover:bg-brandOrange hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange {{ $subcategory?->id === $item->id ? 'border-brandDark bg-brandDark text-white' : 'border-gray-200 bg-brandSurface text-brandDark' }}">{{ $item->name }}</a>
+                    @endforeach
+                </nav>
+            </div>
+        @endif
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">@forelse ($products as $product) @include('livewire.customer.partials.product-card', ['featured' => true]) @empty<p class="col-span-full text-gray-500">{{ $search !== '' ? 'No products match your search.' : 'No products available in this category yet.' }}</p>@endforelse</div>
         <div class="mt-8">{{ $products->links() }}</div>
     </section>

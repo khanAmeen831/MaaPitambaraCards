@@ -1,8 +1,8 @@
 @php($isFeatured = $featured ?? false)
 @php($productImagePath = $product->images->first()?->path ?? (collect($product->variants ?? [])->first(fn ($variant) => is_array($variant) && ! empty($variant['image']))['image'] ?? null))
-<a href="{{ route('customer.products.show', $product->id) }}" wire:key="product-card-{{ $product->id }}" wire:navigate class="group flex min-w-0 flex-col {{ $isFeatured ? 'product-card-lift duration-300' : 'overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm transition hover:shadow-xl' }}">
+<a href="{{ route('customer.products.show', $product->id) }}" wire:key="product-card-{{ $product->id }}" wire:navigate class="group flex min-w-0 flex-col {{ $isFeatured ? 'product-card-lift duration-300' : 'overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm transition hover:border-brandOrange hover:shadow-xl focus-visible:border-brandOrange' }}">
     @if ($isFeatured)
-        <div class="relative aspect-square overflow-hidden rounded-2xl border border-gray-300 bg-[#f5f5f5]">
+        <div class="relative aspect-square overflow-hidden rounded-2xl border border-gray-300 bg-[#f5f5f5] transition-colors group-hover:border-brandOrange group-hover:ring-2 group-hover:ring-brandOrange/40 group-focus-visible:border-brandOrange group-focus-visible:ring-2 group-focus-visible:ring-brandOrange/40">
             @if ($productImagePath)
                 <img src="{{ '/storage/'.$productImagePath }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105">
             @else
