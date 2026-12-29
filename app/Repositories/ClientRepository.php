@@ -6,7 +6,6 @@ use App\Models\Client;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 
 class ClientRepository
@@ -21,26 +20,14 @@ class ClientRepository
         return Client::query()->orderBy('id')->paginate(10);
     }
 
-    public function paginateInShuffledOrder(string $seed, int $perPage, int $currentPage, string $pageName): LengthAwarePaginator
+    public function latestForShowcase(): Collection
     {
-        $clients = Client::query()
+        return Client::query()
+            ->latest()
+            ->orderByDesc('id')
+            ->limit(8)
             ->get()
-            ->sortBy(fn (Client $client): string => hash('sha256', $seed.':'.$client->id))
-            ->values();
-
-        $lastPage = max(1, (int) ceil($clients->count() / $perPage));
-        $currentPage = min(max($currentPage, 1), $lastPage);
-
-        return new LengthAwarePaginator(
-            $clients->forPage($currentPage, $perPage)->values(),
-            $clients->count(),
-            $perPage,
-            $currentPage,
-            [
-                'path' => Paginator::resolveCurrentPath(),
-                'pageName' => $pageName,
-            ],
-        );
+            ->shuffle();
     }
 
     public function findOrFail(int $id, bool $lock = false): Client

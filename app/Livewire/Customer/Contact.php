@@ -19,13 +19,17 @@ class Contact extends Component
 
     public string $message = '';
 
+    public bool $acceptedTerms = false;
+
     public string $notice = '';
 
     public function submit(): void
     {
         $this->resetValidation();
-        $result = app(EnquiryService::class)->submit('contact', $this->only(['name', 'phone', 'email', 'message']));
-        $this->reset('name', 'phone', 'email', 'message');
+        $result = app(EnquiryService::class)->submit('contact', $this->only(['name', 'phone', 'email', 'message']) + [
+            'terms_accepted' => $this->acceptedTerms,
+        ]);
+        $this->reset('name', 'phone', 'email', 'message', 'acceptedTerms');
         $this->notice = $result['message'];
     }
 

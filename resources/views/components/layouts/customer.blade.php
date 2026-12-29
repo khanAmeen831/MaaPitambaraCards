@@ -62,6 +62,7 @@
                     <li><a href="{{ route('customer.about') }}" wire:navigate class="hover:text-brandLime transition">About Us</a></li>
                     <li><a href="{{ route('customer.career') }}" wire:navigate class="hover:text-brandLime transition">Career</a></li>
                     <li><a href="{{ route('customer.contact') }}" wire:navigate class="hover:text-brandLime transition">Contact Us</a></li>
+                    <li><a href="{{ route('customer.disclaimer') }}" wire:navigate class="hover:text-brandLime transition">Disclaimer</a></li>
                     <li><a href="{{ route('customer.quote') }}" wire:navigate class="font-semibold hover:text-brandLime transition">Get Quote →</a></li>
                 </ul>
             </div>

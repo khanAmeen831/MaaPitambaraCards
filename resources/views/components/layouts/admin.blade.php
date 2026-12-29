@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Admin | {{ config('app.name') }}</title>
+    <script src="{{ asset('customer/legal-editor.js') }}" data-tinymce-api-key="{{ config('services.tinymce.api_key') }}"></script>
     <style>
         :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; color: #302833; background: #f8f6f3; }
         * { box-sizing: border-box; }

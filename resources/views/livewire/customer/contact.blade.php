@@ -8,6 +8,13 @@
             <div class="grid sm:grid-cols-2 gap-4">@include('livewire.customer.partials.form-field', ['field' => 'name', 'label' => $contactContent['name_label'].' *', 'required' => true]) @include('livewire.customer.partials.form-field', ['field' => 'phone', 'label' => $contactContent['phone_label'].' *', 'type' => 'tel', 'required' => true])</div>
             @include('livewire.customer.partials.form-field', ['field' => 'email', 'label' => $contactContent['email_label'].' *', 'type' => 'email', 'required' => true])
             @include('livewire.customer.partials.form-field', ['field' => 'message', 'label' => $contactContent['message_label'].' *', 'type' => 'textarea', 'required' => true])
+            <div>
+                <label for="accepted-terms" class="flex items-start gap-2 text-sm text-gray-700">
+                    <input id="accepted-terms" type="checkbox" wire:model="acceptedTerms" required class="mt-1 h-4 w-4 accent-brandGreen">
+                    <span>I agree to the <a href="{{ route('customer.terms') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-brandGreen underline">Terms &amp; Conditions</a> and <a href="{{ route('customer.privacy') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-brandGreen underline">Privacy Policy</a>.</span>
+                </label>
+                @error('terms_accepted') <p class="mt-1 text-sm text-red-600" role="alert">{{ $message }}</p> @enderror
+            </div>
             <button type="submit" wire:loading.attr="disabled" wire:target="submit" class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-brandOrange text-white font-bold transition disabled:cursor-wait disabled:opacity-70">
                 <span wire:loading.remove wire:target="submit">{{ $contactContent['submit_label'] }}</span>
                 <span wire:loading wire:target="submit" class="inline-flex items-center gap-2" role="status" aria-live="polite">

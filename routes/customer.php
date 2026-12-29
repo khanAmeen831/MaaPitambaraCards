@@ -17,6 +17,9 @@ Route::name('customer.')->group(function () {
     Route::get('/products/{productId}', ProductDetails::class)->whereNumber('productId')->name('products.show');
     Route::get('/about', Page::class)->defaults('page', 'about')->name('about');
     Route::get('/customers', Page::class)->defaults('page', 'customers')->name('customers');
+    Route::get('/disclaimer', Page::class)->defaults('page', 'disclaimer')->name('disclaimer');
+    Route::get('/terms-and-conditions', Page::class)->defaults('page', 'terms')->name('terms');
+    Route::get('/privacy-policy', Page::class)->defaults('page', 'privacy')->name('privacy');
     Route::get('/services/id-cards', Page::class)->defaults('page', 'services-id')->name('services.id');
     Route::get('/services/stationery', Page::class)->defaults('page', 'services-stationery')->name('services.stationery');
     Route::get('/services/promotional-gifts', Page::class)->defaults('page', 'services-promo')->name('services.promo');

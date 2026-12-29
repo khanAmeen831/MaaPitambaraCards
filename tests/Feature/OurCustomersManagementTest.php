@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\OurCustomers;
-use App\Livewire\Customer\Page;
 use App\Models\Admin;
 use App\Models\Client;
 use App\Models\User;
@@ -105,22 +104,23 @@ class OurCustomersManagementTest extends TestCase
         $this->assertDatabaseCount('clients', 0);
     }
 
-    public function test_public_customers_are_paginated_in_a_stable_shuffled_order(): void
+    public function test_public_customers_show_only_the_eight_latest_records(): void
     {
-        Client::factory()->count(2)->create();
+        $older = Client::factory()->create(['name' => 'Older client', 'created_at' => '2025-01-02 00:00:00']);
+        $clients = Client::factory()->count(8)->create(['created_at' => '2025-01-02 00:00:00']);
+        $oldest = Client::factory()->create(['name' => 'Oldest client', 'created_at' => '2024-01-01 00:00:00']);
 
-        $component = Livewire::test(Page::class, ['page' => 'customers'])
-            ->assertSee('Page 1 of 2');
+        $response = $this->get(route('customer.customers'))->assertOk();
 
-        preg_match_all('/wire:key="client-(\d+)"/', $component->html(), $firstPageMatches);
-        $this->assertCount(1, $firstPageMatches[1]);
+        foreach ($clients as $client) {
+            $response->assertSee('wire:key="client-'.$client->id.'"', false);
+        }
 
-        $component->call('nextPage', 'customer-clients')
-            ->assertSee('Page 2 of 2');
-
-        preg_match_all('/wire:key="client-(\d+)"/', $component->html(), $secondPageMatches);
-        $this->assertCount(1, $secondPageMatches[1]);
-        $this->assertSame([], array_values(array_intersect($firstPageMatches[1], $secondPageMatches[1])));
+        $response->assertDontSee('wire:key="client-'.$older->id.'"', false)
+            ->assertDontSee('wire:key="client-'.$oldest->id.'"', false)
+            ->assertDontSee('Customer pagination');
+        preg_match_all('/wire:key="client-(\d+)"/', $response->getContent(), $matches);
+        $this->assertCount(8, $matches[1]);
     }
 
     public function test_client_name_and_specification_are_escaped_on_the_public_page(): void

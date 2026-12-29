@@ -622,9 +622,22 @@ class CustomerFrontendTest extends TestCase
         Mail::fake();
         config()->set('mail.owner_address', 'owner@example.test');
 
-        Livewire::test(Contact::class)->call('submit')->assertHasErrors(['name', 'phone', 'email', 'message'])
+        Livewire::test(Contact::class)->call('submit')->assertHasErrors(['name', 'phone', 'email', 'message', 'terms_accepted'])
             ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'message' => 'Hello'])
+            ->call('submit')->assertHasErrors(['terms_accepted' => 'accepted'])
+            ->set('acceptedTerms', true)
             ->call('submit')->assertHasNoErrors();
+        $contactEnquiry = DB::table('customer_enquiries')->where('type', 'contact')->firstOrFail();
+        $this->assertSame(
+            true,
+            json_decode($contactEnquiry->details, true, flags: JSON_THROW_ON_ERROR)['terms_accepted'],
+        );
+        $this->get(route('customer.contact'))
+            ->assertSee('I agree to the', false)
+            ->assertSee(route('customer.terms'), false)
+            ->assertSee(route('customer.privacy'), false);
+        $this->get(route('customer.terms'))->assertOk()->assertSee('Terms &amp; Conditions', false);
+        $this->get(route('customer.privacy'))->assertOk()->assertSee('Privacy Policy');
         CareerOpening::factory()->create(['title' => 'Senior Graphic Designer']);
         Livewire::test(Career::class)
             ->call('apply', 'Senior Graphic Designer')
