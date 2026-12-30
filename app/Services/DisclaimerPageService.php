@@ -25,7 +25,7 @@ class DisclaimerPageService
 
         $repository = app(DisclaimerPageRepository::class);
         $repository->get();
-        $repository->update($data['content']);
+        $repository->update(app(LegalContentSanitizer::class)->sanitize($data['content']));
     }
 
     private function authorize(): void

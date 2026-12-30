@@ -13,7 +13,10 @@
         <section class="card">
             <div class="field">
                 <label for="disclaimer-content">Disclaimer content</label>
-                <textarea id="disclaimer-content" wire:model="content" rows="16" maxlength="30000" required></textarea>
+                <div wire:ignore x-data="tinyMceEditor('content')" x-init="initialize($wire)" data-legal-editor="content">
+                    <textarea id="disclaimer-content" x-ref="textarea">{{ $content }}</textarea>
+                    <p class="error" x-show="error" x-text="error" role="alert"></p>
+                </div>
                 @error('content') <p class="error" role="alert">{{ $message }}</p> @enderror
             </div>
         </section>

@@ -4,5 +4,5 @@
     @elseif ($page === 'about')
         <div class="bg-amber-50 text-amber-900 text-center text-sm p-3">Business information and figures on this page are from the supplied prototype and have not been verified.</div>
     @endif --}}
-    @include(in_array($page, ['terms', 'privacy'], true) ? 'livewire.customer.pages.legal' : 'livewire.customer.pages.'.$page)
+    @include(in_array($page, ['terms', 'privacy', 'refund', 'shipping'], true) ? 'livewire.customer.pages.legal' : 'livewire.customer.pages.'.$page)
 </div>

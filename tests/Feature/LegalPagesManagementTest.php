@@ -62,6 +62,59 @@ class LegalPagesManagementTest extends TestCase
             ->assertDontSee('onerror=', false);
     }
 
+    public function test_admin_can_manage_refund_and_shipping_policies_for_public_pages(): void
+    {
+        $this->admin();
+
+        $this->get(route('admin.settings.refund'))->assertOk()
+            ->assertSee('Refund &amp; Cancellation Policy', false);
+        $this->get(route('admin.settings.shipping'))->assertOk()
+            ->assertSee('Shipping / Delivery Policy');
+
+        Livewire::test(LegalSettings::class, ['policy' => 'refund'])
+            ->set('content', '<h2>Refunds</h2><p>Contact us before cancellation.</p><script>alert(1)</script>')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('Refund & Cancellation Policy updated.');
+        Livewire::test(LegalSettings::class, ['policy' => 'shipping'])
+            ->set('content', '<h2>Delivery</h2><p>Ships within five days.</p>')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSee('Shipping / Delivery Policy updated.');
+
+        $this->assertDatabaseHas('legal_pages', [
+            'id' => 1,
+            'refund_content' => '<h2>Refunds</h2><p>Contact us before cancellation.</p>',
+            'shipping_content' => '<h2>Delivery</h2><p>Ships within five days.</p>',
+        ]);
+        $this->get(route('customer.refund'))->assertOk()
+            ->assertSee('Refund &amp; Cancellation Policy', false)
+            ->assertSee('<h2>Refunds</h2>', false)
+            ->assertDontSee('<script>', false);
+        $this->get(route('customer.shipping'))->assertOk()
+            ->assertSee('Shipping / Delivery Policy')
+            ->assertSee('<h2>Delivery</h2>', false);
+    }
+
+    public function test_policy_editors_reject_empty_content_without_overwriting_saved_content(): void
+    {
+        $this->admin();
+        Livewire::test(LegalSettings::class, ['policy' => 'refund'])
+            ->set('content', '<p>Refund rules</p>')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Livewire::test(LegalSettings::class, ['policy' => 'refund'])
+            ->set('content', '')
+            ->call('save')
+            ->assertHasErrors(['content' => 'required']);
+
+        $this->assertDatabaseHas('legal_pages', [
+            'id' => 1,
+            'refund_content' => '<p>Refund rules</p>',
+        ]);
+    }
+
     public function test_empty_and_overlong_legal_content_is_rejected_without_changing_saved_content(): void
     {
         $this->admin();
@@ -85,6 +138,8 @@ class LegalPagesManagementTest extends TestCase
     {
         $this->actingAs(User::factory()->create(), 'web');
         $this->get(route('admin.settings.legal'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.settings.refund'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.settings.shipping'))->assertRedirect(route('admin.login'));
 
         $this->admin();
         $component = Livewire::test(LegalSettings::class)->set('termsContent', '<p>Unauthorized</p>');

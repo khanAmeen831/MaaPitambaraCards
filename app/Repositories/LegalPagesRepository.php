@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 class LegalPagesRepository
 {
     /**
-     * @return array{terms_content: string, privacy_content: string}
+     * @return array{terms_content: string, privacy_content: string, refund_content: string, shipping_content: string}
      */
     public function get(): array
     {
@@ -16,11 +16,13 @@ class LegalPagesRepository
         return [
             'terms_content' => $pages->terms_content,
             'privacy_content' => $pages->privacy_content,
+            'refund_content' => $pages->refund_content ?? '',
+            'shipping_content' => $pages->shipping_content ?? '',
         ];
     }
 
     /**
-     * @param  array{terms_content: string, privacy_content: string}  $content
+     * @param  array{terms_content?: string, privacy_content?: string, refund_content?: string, shipping_content?: string}  $content
      */
     public function update(array $content): void
     {

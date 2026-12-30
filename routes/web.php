@@ -47,6 +47,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('settings/contact', ContactSettings::class)->name('settings.contact');
         Route::get('settings/disclaimer', DisclaimerSettings::class)->name('settings.disclaimer');
         Route::get('settings/legal', LegalSettings::class)->name('settings.legal');
+        Route::get('settings/refund-cancellation-policy', LegalSettings::class)->defaults('policy', 'refund')->name('settings.refund');
+        Route::get('settings/shipping-delivery-policy', LegalSettings::class)->defaults('policy', 'shipping')->name('settings.shipping');
         Route::get('products', Products::class)->name('products');
         Route::get('products/create', ProductForm::class)->name('products.create');
         Route::get('products/{productId}/edit', ProductForm::class)->whereNumber('productId')->name('products.edit');

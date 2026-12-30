@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Maa Pitambara Cards | Corporate Printing &amp; ID Studio</title>
+    <title>Maa Pitambara Cards | Print, Promote & Grow</title>
     <link rel="icon" type="image/webp" href="{{ asset('customer/logo.webp') }}">
     <script src="{{ asset('customer/theme.js') }}"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,12 +58,11 @@
             <div class="min-w-0">
                 <h2 class="font-bold text-brandLime mb-5">Quick Links</h2>
                 <ul class="space-y-2.5 text-sm text-white/75">
-                    <li><a href="{{ route('customer.home') }}" wire:navigate class="hover:text-brandLime transition">Home</a></li>
-                    <li><a href="{{ route('customer.about') }}" wire:navigate class="hover:text-brandLime transition">About Us</a></li>
-                    <li><a href="{{ route('customer.career') }}" wire:navigate class="hover:text-brandLime transition">Career</a></li>
-                    <li><a href="{{ route('customer.contact') }}" wire:navigate class="hover:text-brandLime transition">Contact Us</a></li>
+                    <li><a href="{{ route('customer.privacy') }}" wire:navigate class="hover:text-brandLime transition">Privacy Policy</a></li>
+                    <li><a href="{{ route('customer.refund') }}" wire:navigate class="hover:text-brandLime transition">Refund &amp; Cancellation Policy</a></li>
+                    <li><a href="{{ route('customer.shipping') }}" wire:navigate class="hover:text-brandLime transition">Shipping / Delivery Policy</a></li>
                     <li><a href="{{ route('customer.disclaimer') }}" wire:navigate class="hover:text-brandLime transition">Disclaimer</a></li>
-                    <li><a href="{{ route('customer.quote') }}" wire:navigate class="font-semibold hover:text-brandLime transition">Get Quote →</a></li>
+                    <li><a href="{{ route('customer.terms') }}" wire:navigate class="hover:text-brandLime transition">Terms &amp; Conditions</a></li>
                 </ul>
             </div>
             <div class="min-w-0">

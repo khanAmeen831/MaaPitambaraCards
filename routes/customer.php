@@ -20,6 +20,8 @@ Route::name('customer.')->group(function () {
     Route::get('/disclaimer', Page::class)->defaults('page', 'disclaimer')->name('disclaimer');
     Route::get('/terms-and-conditions', Page::class)->defaults('page', 'terms')->name('terms');
     Route::get('/privacy-policy', Page::class)->defaults('page', 'privacy')->name('privacy');
+    Route::get('/refund-cancellation-policy', Page::class)->defaults('page', 'refund')->name('refund');
+    Route::get('/shipping-delivery-policy', Page::class)->defaults('page', 'shipping')->name('shipping');
     Route::get('/services/id-cards', Page::class)->defaults('page', 'services-id')->name('services.id');
     Route::get('/services/stationery', Page::class)->defaults('page', 'services-stationery')->name('services.stationery');
     Route::get('/services/promotional-gifts', Page::class)->defaults('page', 'services-promo')->name('services.promo');

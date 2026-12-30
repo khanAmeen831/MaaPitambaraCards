@@ -3,26 +3,30 @@
 namespace App\Services;
 
 use App\Repositories\LegalPagesRepository;
-use DOMDocument;
-use DOMElement;
-use DOMNode;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use InvalidArgumentException;
 
 class LegalPagesService
 {
-    private const ALLOWED_ELEMENTS = [
-        'a', 'blockquote', 'br', 'em', 'h2', 'h3', 'h4', 'hr', 'li', 'ol', 'p', 'strong', 'u', 'ul',
+    private const POLICY_COLUMNS = [
+        'refund' => 'refund_content',
+        'shipping' => 'shipping_content',
     ];
-
-    private const ELEMENTS_TO_REMOVE = ['iframe', 'object', 'script', 'style', 'svg', 'template'];
 
     public function edit(): array
     {
         $this->authorize();
 
         return app(LegalPagesRepository::class)->get();
+    }
+
+    public function editPolicy(string $policy): string
+    {
+        $this->authorize();
+
+        return app(LegalPagesRepository::class)->get()[$this->policyColumn($policy)];
     }
 
     public function save(array $input): void
@@ -34,99 +38,28 @@ class LegalPagesService
         ])->validate();
 
         app(LegalPagesRepository::class)->update([
-            'terms_content' => $this->sanitizeHtml($data['termsContent']),
-            'privacy_content' => $this->sanitizeHtml($data['privacyContent']),
+            'terms_content' => app(LegalContentSanitizer::class)->sanitize($data['termsContent']),
+            'privacy_content' => app(LegalContentSanitizer::class)->sanitize($data['privacyContent']),
         ]);
     }
 
-    private function sanitizeHtml(string $html): string
+    public function savePolicy(string $policy, string $content): void
     {
-        $document = new DOMDocument('1.0', 'UTF-8');
-        $previousErrorSetting = libxml_use_internal_errors(true);
+        $this->authorize();
+        $column = $this->policyColumn($policy);
+        $data = Validator::make(['content' => $content], [
+            'content' => ['required', 'string', 'max:50000'],
+        ])->validate();
 
-        try {
-            $document->loadHTML(
-                '<?xml encoding="UTF-8"><html><body><div>'.$html.'</div></body></html>',
-                LIBXML_HTML_NODEFDTD | LIBXML_HTML_NOIMPLIED | LIBXML_NONET,
-            );
-        } finally {
-            libxml_clear_errors();
-            libxml_use_internal_errors($previousErrorSetting);
-        }
-
-        $container = $document->getElementsByTagName('div')->item(0);
-        if ($container === null) {
-            return '';
-        }
-
-        foreach (iterator_to_array($container->childNodes) as $child) {
-            $this->sanitizeNode($child);
-        }
-
-        $sanitized = '';
-        foreach ($container->childNodes as $child) {
-            $sanitized .= $document->saveHTML($child);
-        }
-
-        return $sanitized;
+        app(LegalPagesRepository::class)->update([
+            $column => app(LegalContentSanitizer::class)->sanitize($data['content']),
+        ]);
     }
 
-    private function sanitizeNode(DOMNode $node): void
+    private function policyColumn(string $policy): string
     {
-        if (! $node instanceof DOMElement) {
-            return;
-        }
-
-        $tag = strtolower($node->tagName);
-        $parent = $node->parentNode;
-
-        if (in_array($tag, self::ELEMENTS_TO_REMOVE, true)) {
-            $parent?->removeChild($node);
-
-            return;
-        }
-
-        if (! in_array($tag, self::ALLOWED_ELEMENTS, true)) {
-            foreach (iterator_to_array($node->childNodes) as $child) {
-                $this->sanitizeNode($child);
-            }
-
-            if ($parent !== null) {
-                while ($node->firstChild !== null) {
-                    $parent->insertBefore($node->firstChild, $node);
-                }
-
-                $parent->removeChild($node);
-            }
-
-            return;
-        }
-
-        $href = $tag === 'a' ? trim($node->getAttribute('href')) : '';
-        while ($node->attributes->length > 0) {
-            $node->removeAttributeNode($node->attributes->item(0));
-        }
-        if ($tag === 'a' && $this->isSafeLink($href)) {
-            $node->setAttribute('href', $href);
-        }
-
-        foreach (iterator_to_array($node->childNodes) as $child) {
-            $this->sanitizeNode($child);
-        }
-    }
-
-    private function isSafeLink(string $href): bool
-    {
-        if ($href === '') {
-            return false;
-        }
-
-        $normalizedHref = preg_replace('/[\x00-\x20\x7f]+/u', '', $href) ?? $href;
-        $scheme = parse_url($normalizedHref, PHP_URL_SCHEME);
-
-        return $scheme === null
-            ? str_starts_with($href, '/') || str_starts_with($href, '#')
-            : in_array(strtolower($scheme), ['http', 'https', 'mailto'], true);
+        return self::POLICY_COLUMNS[$policy]
+            ?? throw new InvalidArgumentException('Unsupported legal policy.');
     }
 
     private function authorize(): void

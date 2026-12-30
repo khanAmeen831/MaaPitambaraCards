@@ -11,6 +11,7 @@ use App\Mail\CustomerEnquirySubmitted;
 use App\Models\Admin;
 use App\Models\CareerOpening;
 use App\Models\Category;
+use App\Models\Client;
 use App\Models\Product;
 use App\Models\Slider;
 use App\Services\Customer\CatalogService;
@@ -65,6 +66,32 @@ class CustomerFrontendTest extends TestCase
         $product->category->delete();
         $this->get(route('customer.home'))->assertDontSee('Our cards');
         $this->get(route('customer.categories.show', $product->category_id))->assertNotFound();
+    }
+
+    public function test_customer_showcase_loops_through_all_clients(): void
+    {
+        foreach (range(1, 10) as $clientNumber) {
+            Client::factory()->create([
+                'name' => 'Client '.$clientNumber,
+                'specification' => 'Project '.$clientNumber,
+            ]);
+        }
+
+        $response = $this->get(route('customer.customers'))
+            ->assertOk()
+            ->assertSee('customer-clients__track--loop', false)
+            ->assertSee('Next customers', false)
+            ->assertSee('Client 10')
+            ->assertSee('Project 10');
+
+        foreach (range(1, 10) as $clientNumber) {
+            $response->assertSee('Client '.$clientNumber)
+                ->assertSee('Project '.$clientNumber);
+        }
+
+        $this->assertSame(10, substr_count($response->getContent(), 'wire:key="client-original-'));
+        $this->assertSame(3, substr_count($response->getContent(), 'wire:key="client-before-'));
+        $this->assertSame(3, substr_count($response->getContent(), 'wire:key="client-after-'));
     }
 
     public function test_customer_pages_include_the_accessible_theme_switch_and_assets(): void
@@ -182,6 +209,25 @@ class CustomerFrontendTest extends TestCase
             ->assertDontSee('href="'.route('customer.categories.show', $subcategory->id).'"', false)
             ->assertDontSee('href="'.route('customer.categories.show', $inactiveCategory->id).'"', false)
             ->assertDontSee('href="'.route('customer.categories.show', $deletedCategory->id).'"', false);
+    }
+
+    public function test_footer_quick_links_list_only_the_legal_pages(): void
+    {
+        $this->get(route('customer.home'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Quick Links</h2>',
+                'href="'.route('customer.privacy').'"',
+                'Privacy Policy',
+                'href="'.route('customer.refund').'"',
+                'Refund &amp; Cancellation Policy',
+                'href="'.route('customer.shipping').'"',
+                'Shipping / Delivery Policy',
+                'href="'.route('customer.disclaimer').'"',
+                'Disclaimer',
+                'href="'.route('customer.terms').'"',
+                'Terms &amp; Conditions',
+            ], false);
     }
 
     public function test_product_without_images_shows_a_placeholder_instead_of_an_image_viewer(): void

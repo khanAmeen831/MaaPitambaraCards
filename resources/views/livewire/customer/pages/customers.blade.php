@@ -14,19 +14,46 @@
         </div>
 
         <div class="rounded-3xl bg-white border border-gray-200 shadow-sm p-5 sm:p-8">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                @forelse ($clients as $client)
-                    <article wire:key="client-{{ $client->id }}" class="client-showcase-card rounded-2xl border border-transparent text-center px-3 py-7 sm:p-8 hover:border-brandGreen hover:bg-[#edf5ec] motion-safe:transition-colors motion-safe:duration-300">
-                        <div class="client-showcase-content">
-                            <img src="{{ '/storage/'.$client->image_path }}" alt="{{ $client->name }}" loading="lazy" class="mx-auto h-24 w-24 object-contain">
-                            <h3 class="font-display font-bold text-lg text-brandDark mt-4">{{ $client->name }}</h3>
-                            <p class="text-sm text-gray-600 mt-1 text-center">{{ $client->specification }}</p>
+            @if ($clients->isNotEmpty())
+                <div class="customer-clients" x-data="customerClientsSlider({{ $clients->count() }}, {{ $clients->count() > 1 ? 3 : 0 }})" role="region" aria-roledescription="carousel" aria-label="Our customers">
+                    <div class="customer-clients__viewport" :aria-live="playing ? 'off' : 'polite'">
+                        <div class="customer-clients__track {{ $clients->count() > 1 ? 'customer-clients__track--loop' : 'customer-clients__track--single' }}" :class="{ 'customer-clients__track--no-transition': ! transitionEnabled }" :style="`transform: translateX(-${position * 100 / visibleSlides}%)`" @transitionend.self="resetLoopPosition()">
+                            @if ($clients->count() > 1)
+                                @foreach (range(0, 2) as $cloneOffset)
+                                    @php($client = $clients->get(($clients->count() - 3 + $cloneOffset + $clients->count()) % $clients->count()))
+                                    <article wire:key="client-before-{{ $cloneOffset }}" class="customer-clients__slide" aria-hidden="true">
+                                        @include('livewire.customer.partials.customer-showcase-card', ['client' => $client, 'isClone' => true])
+                                    </article>
+                                @endforeach
+                            @endif
+
+                            @foreach ($clients as $client)
+                                <article wire:key="client-original-{{ $client->id }}" class="customer-clients__slide" @if ($clients->count() > 1) aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ $loop->count }}" @endif>
+                                    @include('livewire.customer.partials.customer-showcase-card', ['client' => $client, 'isClone' => false])
+                                </article>
+                            @endforeach
+
+                            @if ($clients->count() > 1)
+                                @foreach (range(0, 2) as $cloneOffset)
+                                    @php($client = $clients->get($cloneOffset % $clients->count()))
+                                    <article wire:key="client-after-{{ $cloneOffset }}" class="customer-clients__slide" aria-hidden="true">
+                                        @include('livewire.customer.partials.customer-showcase-card', ['client' => $client, 'isClone' => true])
+                                    </article>
+                                @endforeach
+                            @endif
                         </div>
-                    </article>
-                @empty
-                    <p class="col-span-full rounded-2xl bg-brandSurface px-6 py-12 text-center text-sm text-gray-600">No clients have been added yet.</p>
-                @endforelse
-            </div>
+                    </div>
+                    @if ($clients->count() > 1)
+                        <div x-cloak class="customer-clients__controls">
+                            <button type="button" class="customer-clients__arrow" @click="previous()" aria-label="Previous customers">←</button>
+                            <button type="button" class="customer-clients__arrow" @click="next()" aria-label="Next customers">→</button>
+                            <button type="button" class="ml-auto text-sm font-bold text-brandGreen focus-visible:outline focus-visible:outline-2 focus-visible:outline-brandGreen" @click="togglePlayback()" :aria-label="playing ? 'Pause customer slider' : 'Play customer slider'" x-text="playing ? 'Pause' : 'Play'">Play</button>
+                        </div>
+                    @endif
+                </div>
+            @else
+                <p class="rounded-2xl bg-brandSurface px-6 py-12 text-center text-sm text-gray-600">No clients have been added yet.</p>
+            @endif
         </div>
 
         <div class="mt-10 rounded-3xl bg-brandDark text-white p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
