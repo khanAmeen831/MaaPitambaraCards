@@ -7,6 +7,8 @@ use App\Livewire\Admin\Categories;
 use App\Livewire\Admin\ChangePassword;
 use App\Livewire\Admin\ContactInquiries;
 use App\Livewire\Admin\ContactSettings;
+use App\Livewire\Admin\DisclaimerSettings;
+use App\Livewire\Admin\LegalSettings;
 use App\Livewire\Admin\Login;
 use App\Livewire\Admin\OurCustomers;
 use App\Livewire\Admin\ProductDetails;
@@ -43,6 +45,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->name('quote-inquiries.attachment');
         Route::get('settings/about', AboutSettings::class)->name('settings.about');
         Route::get('settings/contact', ContactSettings::class)->name('settings.contact');
+        Route::get('settings/disclaimer', DisclaimerSettings::class)->name('settings.disclaimer');
+        Route::get('settings/legal', LegalSettings::class)->name('settings.legal');
         Route::get('products', Products::class)->name('products');
         Route::get('products/create', ProductForm::class)->name('products.create');
         Route::get('products/{productId}/edit', ProductForm::class)->whereNumber('productId')->name('products.edit');

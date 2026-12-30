@@ -32,7 +32,10 @@ class EnquiryService
             ? ['required', Rule::in(['other'])]
             : ['required', 'integer'];
         $extra = match ($type) {
-            'contact' => ['message' => ['required', 'string', 'max:10000']],
+            'contact' => [
+                'message' => ['required', 'string', 'max:10000'],
+                'terms_accepted' => ['accepted'],
+            ],
             'career' => [
                 'position' => [
                     'required',
