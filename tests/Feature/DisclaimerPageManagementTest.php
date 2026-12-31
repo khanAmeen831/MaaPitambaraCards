@@ -24,28 +24,29 @@ class DisclaimerPageManagementTest extends TestCase
 
     public function test_admin_can_save_disclaimer_content_shown_from_the_footer(): void
     {
-        $content = "First paragraph.\n\n<script>unsafe</script>";
+        $content = '<p>First paragraph.</p><script>unsafe</script>';
 
         $this->get(route('customer.home'))->assertOk()
             ->assertSee('href="'.route('customer.disclaimer').'"', false)
-            ->assertSeeInOrder(['Quick Links', 'Contact Us', 'Disclaimer', 'Get Quote']);
+            ->assertSeeInOrder(['Quick Links', 'Privacy Policy', 'Disclaimer', 'Terms & Conditions']);
         $this->get(route('customer.disclaimer'))->assertOk()
             ->assertSee('Disclaimer content has not been added yet.');
 
         $this->admin();
         $this->get(route('admin.settings.disclaimer'))->assertOk()
             ->assertSee('Settings')->assertSee('Disclaimer page')
+            ->assertSee('data-legal-editor="content"', false)
             ->assertSee('href="'.route('admin.settings.disclaimer').'"', false);
         Livewire::test(DisclaimerSettings::class)
             ->set('content', $content)
             ->call('save')
             ->assertHasNoErrors()
             ->assertSee('Disclaimer page updated.');
-        Livewire::test(DisclaimerSettings::class)->assertSet('content', $content);
+        Livewire::test(DisclaimerSettings::class)->assertSet('content', '<p>First paragraph.</p>');
 
-        $this->assertDatabaseHas('disclaimer_page', ['id' => 1, 'content' => $content]);
+        $this->assertDatabaseHas('disclaimer_page', ['id' => 1, 'content' => '<p>First paragraph.</p>']);
         $this->get(route('customer.disclaimer'))->assertOk()
-            ->assertSee("First paragraph.\n\n&lt;script&gt;unsafe&lt;/script&gt;", false)
+            ->assertSee('<p>First paragraph.</p>', false)
             ->assertDontSee('<script>unsafe</script>', false)
             ->assertSee('whitespace-pre-wrap', false)
             ->assertDontSee('Disclaimer content has not been added yet.');

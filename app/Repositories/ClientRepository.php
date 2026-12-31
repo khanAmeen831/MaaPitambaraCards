@@ -25,9 +25,7 @@ class ClientRepository
         return Client::query()
             ->latest()
             ->orderByDesc('id')
-            ->limit(8)
-            ->get()
-            ->shuffle();
+            ->get();
     }
 
     public function findOrFail(int $id, bool $lock = false): Client

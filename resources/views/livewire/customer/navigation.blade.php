@@ -2,7 +2,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-20 gap-4">
         <a href="{{ route('customer.home') }}" wire:navigate class="flex items-center gap-3">
             <img src="{{ asset('customer/logo.webp') }}" alt="Maa Pitambara Cards logo" class="h-12 sm:h-14 w-auto rounded-full">
-            <span class="leading-tight"><strong class="block font-display text-lg sm:text-xl lg:text-2xl text-brandDark">Maa Pitambara Cards</strong><span class="text-sm text-brandGreen"><b>Corporate Printing &amp; ID Studio</b></span></span>
+            <span class="leading-tight"><strong class="block font-display text-lg sm:text-xl lg:text-2xl text-brandDark">Maa Pitambara Cards</strong><span class="text-sm text-brandGreen"><b>Print, Promote & Grow</b></span></span>
         </a>
         <nav class="hidden xl:absolute xl:right-6 xl:top-1/2 xl:flex xl:-translate-y-1/2 items-center gap-2 text-sm font-medium 2xl:gap-3" aria-label="Main navigation">
             <a href="{{ route('customer.home') }}" wire:navigate @if (request()->routeIs('customer.home')) aria-current="page" @endif class="{{ request()->routeIs('customer.home') ? 'text-brandOrange font-semibold' : 'text-gray-700 hover:text-brandGreen' }}">Home</a>

@@ -18,20 +18,20 @@ class Page extends Component
 
     public function mount(string $page): void
     {
-        abort_unless(in_array($page, ['about', 'customers', 'disclaimer', 'privacy', 'services-id', 'services-stationery', 'services-promo', 'terms'], true), 404);
+        abort_unless(in_array($page, ['about', 'customers', 'disclaimer', 'privacy', 'refund', 'shipping', 'services-id', 'services-stationery', 'services-promo', 'terms'], true), 404);
         $this->page = $page;
     }
 
     public function render()
     {
+        $legalContent = in_array($this->page, ['terms', 'privacy', 'refund', 'shipping'], true)
+            ? app(LegalPagesRepository::class)->get()[$this->page.'_content']
+            : '';
+
         return view('livewire.customer.page', [
             'about' => $this->page === 'about' ? app(AboutPageRepository::class)->get() : null,
             'disclaimer' => $this->page === 'disclaimer' ? app(DisclaimerPageRepository::class)->get() : null,
-            'legalContent' => match ($this->page) {
-                'terms' => app(LegalPagesRepository::class)->get()['terms_content'],
-                'privacy' => app(LegalPagesRepository::class)->get()['privacy_content'],
-                default => '',
-            },
+            'legalContent' => $legalContent,
             'clients' => $this->page === 'customers'
                 ? app(ClientRepository::class)->latestForShowcase()
                 : collect(),

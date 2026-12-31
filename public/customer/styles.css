@@ -201,6 +201,66 @@
     @media (prefers-reduced-motion: no-preference) {
       .testimonial-slide:not([hidden]) { animation: testimonial-slide-in 0.45s ease both; }
     }
+    .customer-clients__viewport { overflow: hidden; }
+    .customer-clients__track {
+      display: flex;
+      width: 100%;
+      transition: transform 0.55s ease;
+      transform: translateX(-300%);
+    }
+    .customer-clients__track--no-transition { transition: none; }
+    .customer-clients__track--single {
+      justify-content: center;
+      transform: none;
+    }
+    .customer-clients__slide {
+      box-sizing: border-box;
+      flex: 0 0 100%;
+      padding-inline: 0.375rem;
+    }
+    .customer-clients__card {
+      display: grid;
+      min-height: 15rem;
+      place-items: center;
+    }
+    .customer-clients__track--single .customer-clients__slide { flex-basis: 100%; }
+    .customer-clients__controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+    .customer-clients__arrow {
+      display: inline-flex;
+      width: 2.5rem;
+      height: 2.5rem;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #d1d5db;
+      border-radius: 9999px;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .customer-clients__arrow:hover {
+      border-color: #188337;
+      color: #188337;
+    }
+    .customer-clients__arrow:focus-visible {
+      outline: 2px solid #188337;
+      outline-offset: 2px;
+    }
+    @media (min-width: 640px) {
+      .customer-clients__track--loop { transform: translateX(-150%); }
+      .customer-clients__slide { flex-basis: 50%; }
+    }
+    @media (min-width: 768px) {
+      .customer-clients__track--loop { transform: translateX(-100%); }
+      .customer-clients__slide { flex-basis: 33.333333%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .customer-clients__track { transition: none; }
+      .customer-clients__arrow { transition: none; }
+    }
 
     .about-stat-value { position: relative; }
     .about-story-content {
