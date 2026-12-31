@@ -17,6 +17,13 @@
             </div>
             @include('livewire.customer.partials.form-field', ['field' => 'message', 'label' => 'Selected items / printing specifications', 'type' => 'textarea'])
             <div><label for="attachment" class="block text-xs font-semibold text-gray-600 mb-1">Artwork / logo (PDF, PNG, JPG; max 5 MB)</label><input id="attachment" type="file" wire:model="attachment" accept=".pdf,.png,.jpg,.jpeg">@error('attachment') <p class="text-red-700 text-sm">{{ $message }}</p> @enderror</div>
+            <div>
+                <label for="accepted-terms" class="flex items-start gap-2 text-sm text-gray-700">
+                    <input id="accepted-terms" type="checkbox" wire:model="acceptedTerms" required class="mt-1 h-4 w-4 accent-brandGreen">
+                    <span>I agree to the <a href="{{ route('customer.terms') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-brandGreen underline">Terms &amp; Conditions</a> and <a href="{{ route('customer.privacy') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-brandGreen underline">Privacy Policy</a>.</span>
+                </label>
+                @error('terms_accepted') <p class="mt-1 text-sm text-red-600" role="alert">{{ $message }}</p> @enderror
+            </div>
             <button type="submit" wire:loading.attr="disabled" wire:target="submit" class="inline-flex w-full items-center justify-center gap-2 py-4 rounded-full bg-brandOrange text-white font-bold shadow-lg transition disabled:cursor-wait disabled:opacity-70">
                 <span wire:loading.remove wire:target="submit">Submit Quote Request</span>
                 <span wire:loading wire:target="submit" class="inline-flex items-center gap-2" role="status" aria-live="polite">

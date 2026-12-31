@@ -14,13 +14,14 @@
         </div>
 
         <div class="rounded-3xl bg-white border border-gray-200 shadow-sm p-5 sm:p-8">
+            @php($cloneCount = 5)
             @if ($clients->isNotEmpty())
-                <div class="customer-clients" x-data="customerClientsSlider({{ $clients->count() }}, {{ $clients->count() > 1 ? 3 : 0 }})" role="region" aria-roledescription="carousel" aria-label="Our customers">
+                <div class="customer-clients" x-data="customerClientsSlider({{ $clients->count() }}, {{ $clients->count() > 1 ? $cloneCount : 0 }})" role="region" aria-roledescription="carousel" aria-label="Our customers">
                     <div class="customer-clients__viewport" :aria-live="playing ? 'off' : 'polite'">
                         <div class="customer-clients__track {{ $clients->count() > 1 ? 'customer-clients__track--loop' : 'customer-clients__track--single' }}" :class="{ 'customer-clients__track--no-transition': ! transitionEnabled }" :style="`transform: translateX(-${position * 100 / visibleSlides}%)`" @transitionend.self="resetLoopPosition()">
                             @if ($clients->count() > 1)
-                                @foreach (range(0, 2) as $cloneOffset)
-                                    @php($client = $clients->get(($clients->count() - 3 + $cloneOffset + $clients->count()) % $clients->count()))
+                                @foreach (range(0, $cloneCount - 1) as $cloneOffset)
+                                    @php($client = $clients->get(($clients->count() * 3 - $cloneCount + $cloneOffset) % $clients->count()))
                                     <article wire:key="client-before-{{ $cloneOffset }}" class="customer-clients__slide" aria-hidden="true">
                                         @include('livewire.customer.partials.customer-showcase-card', ['client' => $client, 'isClone' => true])
                                     </article>
@@ -34,7 +35,7 @@
                             @endforeach
 
                             @if ($clients->count() > 1)
-                                @foreach (range(0, 2) as $cloneOffset)
+                                @foreach (range(0, $cloneCount - 1) as $cloneOffset)
                                     @php($client = $clients->get($cloneOffset % $clients->count()))
                                     <article wire:key="client-after-{{ $cloneOffset }}" class="customer-clients__slide" aria-hidden="true">
                                         @include('livewire.customer.partials.customer-showcase-card', ['client' => $client, 'isClone' => true])

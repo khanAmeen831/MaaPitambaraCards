@@ -80,6 +80,7 @@ class CustomerFrontendTest extends TestCase
         $response = $this->get(route('customer.customers'))
             ->assertOk()
             ->assertSee('customer-clients__track--loop', false)
+            ->assertSee('customerClientsSlider(10, 5)', false)
             ->assertSee('Next customers', false)
             ->assertSee('Client 10')
             ->assertSee('Project 10');
@@ -90,8 +91,8 @@ class CustomerFrontendTest extends TestCase
         }
 
         $this->assertSame(10, substr_count($response->getContent(), 'wire:key="client-original-'));
-        $this->assertSame(3, substr_count($response->getContent(), 'wire:key="client-before-'));
-        $this->assertSame(3, substr_count($response->getContent(), 'wire:key="client-after-'));
+        $this->assertSame(5, substr_count($response->getContent(), 'wire:key="client-before-'));
+        $this->assertSame(5, substr_count($response->getContent(), 'wire:key="client-after-'));
     }
 
     public function test_customer_pages_include_the_accessible_theme_switch_and_assets(): void
@@ -468,9 +469,18 @@ class CustomerFrontendTest extends TestCase
                 'name' => 'Test User', 'phone' => '1234567890', 'email' => 'test@example.test',
                 'category_id' => (string) $product->category_id, 'quantity' => '100',
                 'message' => 'Double sided',
+            ])->call('submit')->assertHasErrors(['terms_accepted' => 'accepted']);
+        $this->assertDatabaseCount('customer_enquiries', 0);
+
+        Livewire::test(Quote::class)
+            ->set([
+                'name' => 'Test User', 'phone' => '1234567890', 'email' => 'test@example.test',
+                'category_id' => (string) $product->category_id, 'quantity' => '100',
+                'message' => 'Double sided', 'acceptedTerms' => true,
             ])->call('submit')->assertHasNoErrors()->assertSee('submission has been saved');
         $enquiry = DB::table('customer_enquiries')->where('type', 'quote')->first();
         $details = json_decode($enquiry->details, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(true, $details['terms_accepted']);
         $this->assertSame('Custom card', $details['items'][0]['name']);
         $this->assertSame('Portrait', $details['items'][0]['option']);
         $this->assertSame([], session('customer_quote_cart', []));
@@ -479,6 +489,17 @@ class CustomerFrontendTest extends TestCase
             && $mail->forOwner && $mail->hasTo('owner@example.test'));
         Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
             && ! $mail->forOwner && $mail->hasTo('test@example.test'));
+    }
+
+    public function test_quote_form_links_to_terms_and_privacy_policies(): void
+    {
+        $this->get(route('customer.quote'))
+            ->assertOk()
+            ->assertSee('id="accepted-terms"', false)
+            ->assertSee('I agree to the', false)
+            ->assertSee('href="'.route('customer.terms').'"', false)
+            ->assertSee('href="'.route('customer.privacy').'"', false)
+            ->assertSee(asset('customer/frontend.js'), false);
     }
 
     public function test_quote_allows_other_category_without_email_and_skips_customer_confirmation(): void
@@ -495,6 +516,7 @@ class CustomerFrontendTest extends TestCase
                 'email' => 'not-an-email',
                 'category_id' => 'other',
                 'quantity' => '10',
+                'acceptedTerms' => true,
             ])
             ->call('submit')
             ->assertHasErrors(['email'])
@@ -574,6 +596,7 @@ class CustomerFrontendTest extends TestCase
             ->set([
                 'name' => 'Test User', 'phone' => '1234567890', 'email' => 'test@example.test',
                 'category_id' => (string) $product->category_id, 'quantity' => '100',
+                'acceptedTerms' => true,
             ])->call('submit')->assertHasNoErrors();
 
         $enquiry = DB::table('customer_enquiries')->where('type', 'quote')->first();
@@ -619,7 +642,7 @@ class CustomerFrontendTest extends TestCase
         config()->set('mail.owner_address', 'owner@example.test');
 
         Livewire::test(Quote::class)->assertSee('unavailable')
-            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1'])
+            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1', 'acceptedTerms' => true])
             ->call('submit')->assertHasErrors(['cart']);
         $this->assertDatabaseCount('customer_enquiries', 0);
     }
@@ -639,7 +662,7 @@ class CustomerFrontendTest extends TestCase
         config()->set('mail.owner_address', 'owner@example.test');
 
         Livewire::test(Quote::class)->assertSee('unavailable')
-            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1'])
+            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1', 'acceptedTerms' => true])
             ->call('submit')->assertHasErrors(['cart']);
         $this->assertDatabaseCount('customer_enquiries', 0);
     }
@@ -655,7 +678,7 @@ class CustomerFrontendTest extends TestCase
         $product->delete();
         Livewire::test(Quote::class)
             ->assertSee('unavailable')
-            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1'])
+            ->set(['name' => 'Test', 'phone' => '123', 'email' => 'test@example.test', 'category_id' => (string) $product->category_id, 'quantity' => '1', 'acceptedTerms' => true])
             ->call('submit')->assertHasErrors(['cart'])
             ->call('removeItem', $product->id)->call('submit')->assertHasNoErrors();
         $this->assertDatabaseCount('customer_enquiries', 1);

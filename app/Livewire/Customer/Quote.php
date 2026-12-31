@@ -27,6 +27,8 @@ class Quote extends Component
 
     public string $message = '';
 
+    public bool $acceptedTerms = false;
+
     public $attachment = null;
 
     public string $notice = '';
@@ -39,8 +41,10 @@ class Quote extends Component
     public function submit(): void
     {
         $this->resetValidation();
-        $result = app(EnquiryService::class)->submit('quote', $this->only(['name', 'phone', 'email', 'company', 'category_id', 'quantity', 'message', 'attachment']));
-        $this->reset('name', 'phone', 'email', 'company', 'category_id', 'quantity', 'message', 'attachment');
+        $result = app(EnquiryService::class)->submit('quote', $this->only(['name', 'phone', 'email', 'company', 'category_id', 'quantity', 'message', 'attachment']) + [
+            'terms_accepted' => $this->acceptedTerms,
+        ]);
+        $this->reset('name', 'phone', 'email', 'company', 'category_id', 'quantity', 'message', 'acceptedTerms', 'attachment');
         $this->notice = $result['message'];
     }
 

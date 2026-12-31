@@ -14,6 +14,7 @@
     <script src="{{ asset('customer/tailwind-config.js') }}"></script>
     <script src="{{ asset('customer/hero.js') }}"></script>
     <script src="{{ asset('customer/testimonials.js') }}"></script>
+    <script src="{{ asset('customer/frontend.js') }}" defer></script>
     <link rel="stylesheet" href="{{ asset('customer/styles.css') }}">
     <link rel="stylesheet" href="{{ asset('customer/theme.css') }}">
     <style>[x-cloak] { display: none !important; }</style>
