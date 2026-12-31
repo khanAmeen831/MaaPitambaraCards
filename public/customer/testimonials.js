@@ -84,7 +84,7 @@ window.customerClientsSlider = (count, cloneCount) => ({
     },
 
     updateVisibleSlides() {
-        this.visibleSlides = window.innerWidth >= 768 ? 3 : window.innerWidth >= 640 ? 2 : 1;
+        this.visibleSlides = window.innerWidth >= 1024 ? 5 : window.innerWidth >= 768 ? 3 : window.innerWidth >= 640 ? 2 : 1;
     },
 
     schedule() {

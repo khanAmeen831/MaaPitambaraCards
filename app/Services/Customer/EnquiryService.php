@@ -52,6 +52,7 @@ class EnquiryService
                 'category_id' => $quoteCategoryRules,
                 'quantity' => ['required', 'integer', 'min:1', 'max:100000000'],
                 'message' => ['nullable', 'string', 'max:10000'],
+                'terms_accepted' => ['accepted'],
                 'attachment' => ['nullable', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:5120'],
             ],
             default => throw new \InvalidArgumentException('Unsupported enquiry type.'),
