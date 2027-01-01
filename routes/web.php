@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\QuoteInquiryAttachmentController;
+use App\Http\Controllers\School\StudentPhotoController;
 use App\Livewire\Admin\AboutSettings;
 use App\Livewire\Admin\Careers;
 use App\Livewire\Admin\Categories;
@@ -20,6 +21,8 @@ use App\Livewire\Admin\SliderDetails;
 use App\Livewire\Admin\Sliders;
 use App\Livewire\Admin\Testimonials;
 use App\Livewire\Admin\WhyChooseUs;
+use App\Livewire\School\Dashboard as SchoolDashboard;
+use App\Livewire\School\Login as SchoolLogin;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/customer.php';
@@ -53,5 +56,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('products/create', ProductForm::class)->name('products.create');
         Route::get('products/{productId}/edit', ProductForm::class)->whereNumber('productId')->name('products.edit');
         Route::get('products/{productId}', ProductDetails::class)->whereNumber('productId')->name('products.show');
+    });
+
+});
+
+Route::prefix('school')->name('school.')->group(function () {
+    Route::get('login', SchoolLogin::class)->name('login');
+    Route::middleware('auth:school')->group(function () {
+        Route::get('students/{student}/photo', StudentPhotoController::class)
+            ->whereNumber('student')
+            ->name('students.photo');
+        Route::get('dashboard', SchoolDashboard::class)->name('dashboard');
     });
 });
