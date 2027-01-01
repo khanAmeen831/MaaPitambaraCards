@@ -133,7 +133,13 @@
                         <dd>
                             <ul class="quote-modal-items">
                                 @forelse ($selectedInquiry['items'] as $item)
-                                    <li wire:key="quote-item-{{ $loop->index }}"><strong>{{ $item['name'] }}</strong> ({{ $item['option'] }})@foreach ($item['variants'] ?? [] as $variant) · {{ $variant['label'] }}: {{ $variant['value'] }}@endforeach</li>
+                                    <li wire:key="quote-item-{{ $loop->index }}">
+                                        <strong>{{ $item['name'] }}</strong>
+                                        @if (! empty($item['sku']))
+                                            <span> · SKU: {{ $item['sku'] }}</span>
+                                        @endif
+                                        ({{ $item['option'] }})@foreach ($item['variants'] ?? [] as $variant) · {{ $variant['label'] }}: {{ $variant['value'] }}@endforeach
+                                    </li>
                                 @empty
                                     <li>No quote items included.</li>
                                 @endforelse

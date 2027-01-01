@@ -482,13 +482,16 @@ class CustomerFrontendTest extends TestCase
         $details = json_decode($enquiry->details, true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(true, $details['terms_accepted']);
         $this->assertSame('Custom card', $details['items'][0]['name']);
+        $this->assertSame('CARD-1', $details['items'][0]['sku']);
         $this->assertSame('Portrait', $details['items'][0]['option']);
         $this->assertSame([], session('customer_quote_cart', []));
 
         Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
-            && $mail->forOwner && $mail->hasTo('owner@example.test'));
+            && $mail->forOwner && $mail->hasTo('owner@example.test')
+            && str_contains($mail->render(), 'SKU: CARD-1'));
         Mail::assertSent(CustomerEnquirySubmitted::class, fn (CustomerEnquirySubmitted $mail): bool => $mail->type === 'quote'
-            && ! $mail->forOwner && $mail->hasTo('test@example.test'));
+            && ! $mail->forOwner && $mail->hasTo('test@example.test')
+            && str_contains($mail->render(), 'SKU: CARD-1'));
     }
 
     public function test_quote_form_links_to_terms_and_privacy_policies(): void

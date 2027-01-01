@@ -51,7 +51,12 @@
 <h2 style="margin: 24px 0 12px; color: #1B2419; font-size: 18px;">Requested products</h2>
 <ul style="margin: 0; padding-left: 20px;">
 @foreach ($details['items'] as $item)
-    <li style="margin-bottom: 8px;"><strong>{{ $item['name'] }}</strong><br><span style="color: #52525B;">{{ $item['option'] }}@foreach ($item['variants'] ?? [] as $variant) · {{ $variant['label'] }}: {{ $variant['value'] }}@endforeach</span></li>
+    <li style="margin-bottom: 8px;"><strong>{{ $item['name'] }}</strong><br><span style="color: #52525B;">
+        @if (! empty($item['sku']))
+            SKU: {{ $item['sku'] }} ·
+        @endif
+        {{ $item['option'] }}@foreach ($item['variants'] ?? [] as $variant) · {{ $variant['label'] }}: {{ $variant['value'] }}@endforeach
+    </span></li>
 @endforeach
 </ul>
 @endif
