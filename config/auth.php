@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Admin;
+use App\Models\School;
 use App\Models\User;
 
 return [
@@ -47,6 +48,10 @@ return [
             'driver' => 'session',
             'provider' => 'admins',
         ],
+        'school' => [
+            'driver' => 'session',
+            'provider' => 'schools',
+        ],
     ],
 
     /*
@@ -74,6 +79,10 @@ return [
         'admins' => [
             'driver' => 'eloquent',
             'model' => Admin::class,
+        ],
+        'schools' => [
+            'driver' => 'eloquent',
+            'model' => School::class,
         ],
 
         // 'users' => [

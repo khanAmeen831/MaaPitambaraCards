@@ -13,7 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(
-            fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.login') : '/login'
+            fn (Request $request) => match (true) {
+                $request->is('admin', 'admin/*') => route('admin.login'),
+                $request->is('school', 'school/*') => route('school.login'),
+                default => '/login',
+            }
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

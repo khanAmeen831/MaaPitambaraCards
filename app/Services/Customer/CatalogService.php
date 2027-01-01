@@ -118,6 +118,7 @@ class CatalogService
             $items[] = [
                 'id' => $id,
                 'name' => $product?->name ?? 'Unavailable product',
+                'sku' => $product?->sku,
                 'option' => $item['option'],
                 'variants' => $item['variants'] ?? [],
                 'available' => $product !== null

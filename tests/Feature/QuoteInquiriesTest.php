@@ -27,13 +27,13 @@ class QuoteInquiriesTest extends TestCase
         $this->createInquiry('quote', 'Older Buyer', [
             'category_name' => 'Stationery',
             'quantity' => 100,
-            'items' => [['id' => 1, 'name' => 'Notebook', 'option' => 'A4', 'available' => true]],
+            'items' => [['id' => 1, 'name' => 'Notebook', 'sku' => 'NOTE-100', 'option' => 'A4', 'available' => true]],
         ], '2026-12-22 11:00:00');
         $this->createInquiry('quote', 'Newest Buyer', [
             'company' => 'Example Company',
             'category_name' => 'Identity Cards',
             'quantity' => 500,
-            'items' => [['id' => 2, 'name' => 'Custom ID Card', 'option' => 'Portrait', 'available' => true]],
+            'items' => [['id' => 2, 'name' => 'Custom ID Card', 'sku' => 'CARD-200', 'option' => 'Portrait', 'available' => true]],
             'message' => '<script>alert(1)</script>',
         ], '2026-12-23 10:00:00', 'customer-enquiries/quote-attachment.pdf');
         $newestInquiryId = (int) DB::table('customer_enquiries')->where('name', 'Newest Buyer')->value('id');
@@ -58,6 +58,7 @@ class QuoteInquiriesTest extends TestCase
             ->assertSee('Identity Cards')
             ->assertSee('500')
             ->assertSee('Custom ID Card')
+            ->assertSee('SKU: CARD-200')
             ->assertSee('Portrait')
             ->assertSee('Download attachment')
             ->assertSee(route('admin.quote-inquiries.attachment', $newestInquiryId))
